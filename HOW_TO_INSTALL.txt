@@ -1,0 +1,16 @@
+LEVEL BOOK: install as an offline app (one-time, needs internet once)
+
+Easiest: GitHub Pages (free).
+1. Create a free account at github.com and sign in.
+2. Tap + (top right) > New repository. Name it: levelbook. Choose Public. Tap Create repository.
+3. Tap "uploading an existing file" (or Add file > Upload files).
+4. Upload ALL 5 files from this folder: index.html, manifest.webmanifest, sw.js, icon-192.png, icon-512.png.
+   Tap Commit changes.
+5. Go to Settings > Pages. Under "Build and deployment" choose: Deploy from a branch, Branch: main, folder: / (root). Save.
+6. Wait 1-2 minutes. Your app address is: https://YOUR-USERNAME.github.io/levelbook/
+7. On the phone open that address in Chrome ONCE with internet. Wait until the page has fully loaded.
+8. Chrome menu (three dots) > Install app (or Add to Home screen). An icon appears on the home screen.
+9. From now on open the app from the icon. It works with no signal.
+
+Updating later: upload the new index.html (and sw.js) to the same repository, replacing the old ones. Open the app once with signal, close it, open it again.
+Your readings stay on the phone. Download a backup from SAVE at every break.

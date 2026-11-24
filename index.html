@@ -1,0 +1,883 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<title>Level book</title>
+<link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#b4530a"><link rel="apple-touch-icon" href="icon-192.png">
+<style>
+:root{
+  --bg:#f5f4ef;--panel:#fbfaf7;--ink:#1c1c1a;--mute:#76746c;--line:#dcd9cf;--accent:#b4530a;--on-accent:#fff;
+  --btn:#1c1c1a;--on-btn:#f5f4ef;--bad:#b3261e;--good:#2f6b3a;--input:#fff;
+  --th:#f1c6c0;--tm:#f3d3a6;--tl:#efe3a3;--tg:#cfe3c6;--fh:#3f6fa6;--fhx:#fff;--fm:#b6cfe6;--fs:#e1ebf4;
+  --mono:ui-monospace,"SF Mono","Roboto Mono","Cascadia Mono",Menlo,Consolas,monospace;
+}
+[data-theme=dark]{
+  --bg:#121211;--panel:#1a1a18;--ink:#e8e6df;--mute:#8d8a80;--line:#2c2b27;--accent:#e0a526;--on-accent:#171717;
+  --btn:#e0a526;--on-btn:#171717;--bad:#ff8a80;--good:#8fcf9b;--input:#222220;
+  --th:#6a2f2b;--tm:#69471f;--tl:#5d5522;--tg:#2f4a35;--fh:#3b6fae;--fhx:#fff;--fm:#2a4663;--fs:#232f3b;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html{background:var(--bg)}
+body{margin:0;font:15px/1.4 -apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;color:var(--ink);background:var(--bg);padding-bottom:64px;min-height:100vh}
+header{display:flex;justify-content:space-between;align-items:baseline;padding:14px 16px 10px;border-bottom:1px solid var(--line)}
+#ttl{font-weight:600;letter-spacing:.01em}#ttl span{color:var(--mute);font-weight:400}
+.link{background:none;border:0;color:var(--mute);font:inherit;font-size:13px;padding:4px 0;cursor:pointer;text-decoration:underline;text-underline-offset:3px}
+nav{position:fixed;left:0;right:0;bottom:0;display:flex;background:var(--bg);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
+nav button{flex:1;padding:15px 0 13px;border:0;border-top:2px solid transparent;margin-top:-1px;background:none;color:var(--mute);font:600 11px/1 inherit;letter-spacing:.12em;cursor:pointer}
+nav button.on{color:var(--ink);border-top-color:var(--accent)}
+section{display:none;padding:16px}section.on{display:block}
+h2{margin:22px 0 8px;font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--mute);font-weight:600}h2:first-child{margin-top:0}
+label{display:block;margin:12px 0 4px;font-size:12px;color:var(--mute)}
+input,textarea{width:100%;padding:11px 12px;font:inherit;font-size:16px;color:var(--ink);background:var(--input);border:1px solid var(--line);border-radius:3px;outline:none}
+input:focus,textarea:focus{border-color:var(--accent)}
+input[type=number]{-moz-appearance:textfield}input::-webkit-outer-spin-button,input::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
+.mini th{text-align:center}
+textarea{font:13px/1.45 var(--mono);min-height:96px}
+.btn{display:block;width:100%;padding:15px;margin-top:14px;font:600 13px/1 inherit;letter-spacing:.1em;text-transform:uppercase;color:var(--on-btn);background:var(--btn);border:0;border-radius:3px;cursor:pointer}
+.btn.ghost{background:none;color:var(--ink);border:1px solid var(--line)}
+.btn.danger{background:none;color:var(--bad);border:1px solid var(--line)}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}.hint{font-size:12px;color:var(--mute);margin-top:4px}
+details{margin-top:18px;border-top:1px solid var(--line);padding-top:10px}summary{font-size:12px;color:var(--mute);cursor:pointer}
+/* entry */
+#readout{display:flex;align-items:baseline;gap:12px;margin-bottom:2px}
+#chn{font:600 40px/1 var(--mono);letter-spacing:-.02em}#chsub{color:var(--mute);font-size:13px}
+#done{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0 2px;font:12px var(--mono);color:var(--mute)}
+.pt{display:grid;grid-template-columns:56px 1fr 78px;align-items:center;gap:10px;border-top:1px solid var(--line);padding:6px 0}
+.pt:last-of-type{border-bottom:1px solid var(--line)}
+.pt .lab{font:600 13px var(--mono);color:var(--mute)}
+.pt input{font:500 22px var(--mono);text-align:right;padding:9px 10px}
+.pt .pv{font:12px var(--mono);text-align:center;padding:4px 0;border-radius:2px;color:var(--mute)}
+.seg{display:flex;border:1px solid var(--line);border-radius:3px;margin-top:14px}.seg button{flex:1;padding:12px 0;background:none;border:0;border-right:1px solid var(--line);color:var(--ink);font:600 12px inherit;letter-spacing:.06em;cursor:pointer}
+.seg button:last-child{border-right:0}.seg button.on{background:var(--ink);color:var(--bg)}
+.mode{display:flex;gap:16px;margin:2px 0 12px}.mode button{background:none;border:0;border-bottom:2px solid transparent;padding:4px 0;color:var(--mute);font:600 12px inherit;letter-spacing:.1em;cursor:pointer}.mode button.on{color:var(--ink);border-bottom-color:var(--accent)}
+.ev{display:none;margin-top:12px;padding:12px;border:1px solid var(--line);background:var(--panel)}.ev.on{display:block}
+#msg{display:none;margin-top:14px;padding:10px 12px;border-left:3px solid var(--mute);background:var(--panel);font-size:14px}
+#msg.ok{display:block;border-left-color:var(--good)}#msg.bad{display:block;border-left-color:var(--bad)}#msg.info{display:block}
+#msg b{font-weight:600}#msg .al{color:var(--bad)}
+/* tables */
+table{width:100%;border-collapse:collapse;font:12px var(--mono)}th{font:600 10px inherit;letter-spacing:.1em;color:var(--mute);text-transform:uppercase;text-align:right;padding:6px 4px;border-bottom:1px solid var(--line)}
+td{padding:6px 4px;text-align:right;border-bottom:1px solid var(--line)}th:first-child,td:first-child{text-align:left}
+.t-h{background:var(--th)}.t-m{background:var(--tm)}.t-l{background:var(--tl)}.t-g{background:var(--tg)}.f-h{background:var(--fh);color:var(--fhx)}.f-m{background:var(--fm)}.f-s{background:var(--fs)}
+.kv{display:flex;justify-content:space-between;padding:7px 0;border-bottom:1px solid var(--line);font-size:14px}.kv b{font:600 14px var(--mono)}
+.bad{color:var(--bad)}
+.sep td{border:0;height:9px;padding:0;background:none}
+#logT td:nth-child(2){white-space:nowrap}
+.seg2{display:flex;border:1px solid var(--line);border-radius:3px;margin:6px 0 10px}.seg2 button{flex:1;padding:11px 0;background:none;border:0;border-right:1px solid var(--line);color:var(--ink);font:600 12px inherit;letter-spacing:.06em;cursor:pointer}.seg2 button:last-child{border-right:0}.seg2 button.on{background:var(--ink);color:var(--bg)}
+.note{border-left:3px solid var(--accent);padding:6px 10px;margin:6px 0;background:var(--panel);font-size:13px}
+.edit{position:fixed;left:0;right:0;bottom:0;z-index:9;background:var(--bg);border-top:2px solid var(--accent);padding:14px 16px 18px;display:none;max-height:85vh;overflow:auto}.edit.on{display:block}
+.chk{display:flex;align-items:center;gap:8px;margin:12px 0 0;font-size:14px;color:var(--ink)}.chk input{width:20px;height:20px;padding:0}
+
+.modebar{display:flex;border-bottom:1px solid var(--line)}.modebar button{flex:1;padding:13px 0;background:none;border:0;border-bottom:3px solid transparent;color:var(--mute);font:700 13px inherit;letter-spacing:.1em;cursor:pointer;text-transform:uppercase}.modebar button.on{color:var(--ink);border-bottom-color:var(--accent)}
+.how{border:1px solid var(--line);background:var(--panel);padding:8px 12px;margin:0 0 14px;font-size:13px}.how summary{cursor:pointer;font-weight:600;color:var(--ink)}.how ol{margin:8px 0 2px 18px;padding:0}.how li{margin:3px 0}
+body[data-m=dp] .m-lv,body[data-m=lv] .m-dp{display:none!important}
+body[data-m=lv] nav [data-t=dip],body[data-m=dp] nav [data-t=res]{display:none}
+.seg2 button.on{background:var(--ink);color:var(--bg)}
+.pegc{border:1px solid var(--line);margin:10px 0;padding:10px}.pegg{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:6px}
+.pegb{padding:8px;border:1px solid var(--line)}.pegb .mk{font:700 32px/1.15 var(--mono)}.pegb .ins{font-size:12px;margin-top:4px}
+.pegb.up{background:var(--fs)}.pegb.dn{background:var(--th)}.pegb.zr{background:var(--tg)}
+.pegc .link{float:right}
+@media print{header,nav,.modebar,.no-print,.btn,.how,#fileWarn{display:none!important}body{padding:0}}
+</style></head><body>
+<header><div id="ttl">Level book</div><div><button class="link" id="install" style="display:none;margin-right:14px">Install app</button><button class="link" id="theme">Dark</button></div></header>
+<div class="modebar"><button data-mode="lv">Cut / Fill</button><button data-mode="dp">Dippings</button></div>
+<div id="fileWarn" class="note" style="display:none;margin:0"></div>
+
+<section id="s-setup" class="on">
+ <details class="how" open><summary>How this works</summary>
+ <ol class="m-lv"><li>On this page: type the job, pick the layer, load the design, set the start chainage.</li><li>ENTRY: add the TBM, then the five readings of each chainage.</li><li>Add a CP whenever you move the instrument. Finish with an FS check on a known TBM.</li><li>RESULTS shows cut and fill. SAVE downloads the Excel.</li></ol>
+ <ol class="m-dp"><li>On this page: type the job, pick the layer being dipped (TSG adds 150 mm to the BSG design), load the BSG design.</li><li>LEVELS: add the TBM, a CP each time you move, and an FS check on a known TBM.</li><li>PEGS: type the left and right peg readings. The app gives the mark to write on each peg and the dipping targets.</li><li>SAVE downloads the Excel.</li></ol></details>
+ <h2>1 · Job</h2>
+ <label>Project</label><input id="title" placeholder="Road name">
+ <div class="grid"><div><label>Layer</label><input id="layer" placeholder="TSG"></div><div><label>Added to design (mm)</label><input id="offsetMm" type="number" inputmode="decimal" value="0"></div></div>
+ <div class="seg2" id="layerSeg"><button data-lay="BSG" data-off="0">BSG 0</button><button data-lay="TSG" data-off="150">TSG +150</button><button data-lay="SUB-BASE" data-off="325">SUB-BASE +325</button></div>
+ <div class="hint m-lv">Tap the layer you are checking. The design is the BSG design plus the layers built so far.</div><div class="hint m-dp">Tap the layer you are dipping. For TSG the reference RL is the BSG centre RL + 150 + 300 mm.</div>
+ <div class="grid"><div><label>Start chainage</label><input id="start" placeholder="2+640"></div><div><label>Interval (m)</label><input id="interval" type="number" inputmode="decimal" value="20"></div></div>
+ <h2>2 · Design</h2>
+ <textarea id="designText" placeholder="Or paste the table here: Station, Slope L, CL, Slope R (or the levels at 3L and 3R)"></textarea>
+ <input id="designFile" type="file" accept=".xlsx,.csv,.txt,.tsv" style="margin-top:8px"><div class="hint">Choose the engineer's Excel (.xlsx), CSV or text file, or paste the table above.</div>
+ <button class="btn ghost" id="applyDesign">Load design</button><div id="designInfo" class="hint"></div>
+ <details><summary>More settings</summary>
+  <div class="grid"><div><label>TBM tolerance (mm)</label><input id="tbmTol" type="number" inputmode="decimal" value="10"></div><div><label>Jump alert (mm)</label><input id="jumpTol" type="number" inputmode="decimal" value="250"></div></div>
+  <div class="hint">Jump alert: a point differing this much from the same point on the previous chainage is flagged.</div>
+  <label>Closure tolerance k (mm per sqrt km)</label><input id="tolK" type="number" inputmode="decimal" placeholder="blank = use the flat tolerance">
+  <div class="hint">Type e.g. 12 to use 12 x sqrt(km levelled) for each loop between known TBMs.</div>
+  <div class="grid"><div><label>Date</label><input id="date" type="date"></div><div><label>Leveller</label><input id="leveller"></div></div>
+  <div class="grid"><div><label>Instrument</label><input id="instrument" placeholder="make / serial"></div><div><label>Weather</label><input id="weather"></div></div>
+  <label class="chk"><input id="keepOn" type="checkbox" checked> Keep the screen on while entering</label></details>
+ <button class="btn" id="toEntry">Start</button>
+</section>
+
+<section id="s-entry">
+ <details class="how" open><summary>How to use this screen</summary>
+ <ol class="m-lv"><li>Add the TBM (benchmark) first: tap TBM below.</li><li>Type the five readings for the chainage, then tap Add chainage.</li><li>Moved the instrument? Tap CP. Finished? Tap FS check on a known TBM.</li></ol>
+ <ol class="m-dp"><li>Tap TBM and type the BS and the benchmark level.</li><li>Go to PEGS and add the pegs. Come back here to add a CP each time you move the instrument.</li><li>End with an FS check on a known TBM. The pegs are only approved if the check is within tolerance.</li></ol></details>
+ <div id="dipHi2" class="hint m-dp" style="margin-bottom:8px"></div>
+ <div id="readout" class="m-lv"><div id="chn">-</div><div id="chsub"></div></div>
+ <div id="done" class="m-lv"></div><div id="unsavedE" class="hint"></div>
+ <div class="mode m-lv"><button id="mForm" class="on">Chainage</button><button id="mBatch">Batch</button></div>
+ <div id="formBox" class="m-lv"><div id="pts"></div><button class="btn" id="addForm">Add chainage</button></div>
+ <div id="batchBox" class="m-lv" style="display:none">
+  <textarea id="batchIn" placeholder="Type or paste readings in book order, separated by spaces or new lines&#10;1249 1200 1298 1266 1384"></textarea>
+  <div class="hint" id="batchInfo">0 readings</div>
+  <button class="btn" id="addBatch">Add all</button>
+ </div>
+ <div id="msg"></div>
+ <div class="seg"><button data-ev="tbm">TBM</button><button data-ev="cp">CP</button><button data-ev="fs">FS check</button><button data-ev="rs">Restart</button></div>
+ <div id="ev-tbm" class="ev"><label style="margin-top:0">Benchmark name</label><input id="tbmName" placeholder="IKR02"><div class="grid"><div><label>BS (mm)</label><input id="tbmBs" type="number" inputmode="numeric"></div><div><label>TBM RL (mm)</label><input id="tbmRl" type="number" inputmode="numeric"></div></div><button class="btn" id="okTbm">Add TBM</button></div>
+ <div id="ev-cp" class="ev"><div class="grid"><div><label style="margin-top:0">FS (mm)</label><input id="cpFs" type="number" inputmode="numeric"></div><div><label style="margin-top:0">New BS (mm)</label><input id="cpBs" type="number" inputmode="numeric"></div></div><button class="btn" id="okCp">Add change point</button></div>
+ <div id="ev-fs" class="ev"><div class="grid"><div><label style="margin-top:0">FS (mm)</label><input id="fsFs" type="number" inputmode="numeric"></div><div><label style="margin-top:0">TBM RL (mm)</label><input id="fsRl" type="number" inputmode="numeric"></div></div><div class="hint">Leave the RL empty if it is on the BS row that follows.</div><button class="btn" id="okFs">Add check</button></div>
+ <div id="ev-rs" class="ev"><label style="margin-top:0">Restart at chainage</label><input id="rsCh" placeholder="3+740"><button class="btn" id="okRs">Set</button></div>
+ <button class="btn danger" id="undo">Undo last entry</button>
+</section>
+
+<section id="s-dip">
+ <details class="how" open><summary>How to use this screen</summary><ol>
+  <li>Level the pegs in LEVELS first (TBM, CP when you move, FS check on a known TBM).</li>
+  <li>Here pick the chainage and type the LEFT and RIGHT peg readings (or their RLs).</li>
+  <li>The big number is what you write on the peg. + means the building line is ABOVE the peg top. - means BELOW.</li>
+  <li>The dipping targets are what the tape should read at 4.5L, centre and 4.5R. They come from the design only.</li></ol></details>
+ <div id="dipHi" class="hint"></div>
+ <h2>1 · Add pegs</h2>
+ <div class="grid"><div><label>Chainage</label><input id="dChn" placeholder="2+640"></div><div><label>Values typed are</label><div class="seg2" style="margin:0"><button id="dRd" class="on">Staff reading</button><button id="dRl">RL</button></div></div></div>
+ <div class="grid"><div><label>LEFT peg (mm)</label><input id="dL" type="number" inputmode="numeric"></div><div><label>RIGHT peg (mm)</label><input id="dR" type="number" inputmode="numeric"></div></div>
+ <div id="dipPv" class="note"></div>
+ <button class="btn" id="dAdd">Add pegs</button><div id="dMsg" class="hint"></div>
+ <h2>2 · Peg markings</h2><div id="dipCards"></div>
+ <h2>3 · Dipping targets (cm)</h2>
+ <div class="grid"><div><label>From chainage</label><input id="dFrom"></div><div><label>To chainage</label><input id="dTo"></div></div>
+ <div style="overflow-x:auto;margin-top:8px"><table id="dipTargets"></table></div>
+ <div class="hint">Target = 300 mm + (centre design RL minus 3L or 3R design RL), rounded to the nearest cm. The centre is always 30. Grey = exact value. * = design interpolated. These are design targets only: this app gives no cut or fill instructions.</div>
+ <button class="btn ghost no-print" id="dPrint">Print / Save as PDF</button>
+</section>
+
+<section id="s-log"><h2>Log <span style="text-transform:none;letter-spacing:0">(tap a row to edit or delete it)</span></h2><div style="overflow-x:auto"><table id="logT"></table></div></section>
+
+<section id="s-res">
+ <h2>Basis</h2>
+ <div class="seg2"><button id="bReal" class="on">Surveyed (real)</button><button id="bCl">After closure</button></div>
+ <div id="basisNote" class="hint"></div>
+ <h2>Totals</h2><div id="tot"></div>
+ <h2>Fill and trim</h2>
+ <div class="grid"><div><label>Road width (m)</label><input id="width" type="number" inputmode="decimal" value="9"></div><div><label>Length per chainage (m)</label><input id="length" type="number" inputmode="decimal" value="20"></div></div>
+ <div class="grid"><div><label>Truck (m3)</label><input id="truck" type="number" inputmode="decimal" placeholder="10"></div><div><label>Bulking</label><input id="bulking" type="number" inputmode="decimal" value="1"></div></div>
+ <div id="vol" style="margin-top:8px"></div>
+ <h2>TBM closure</h2><div id="chk"></div><div class="hint" style="margin-top:6px">The closure adjustment spreads each loop's misclosure over its set-ups: readings in set-up j of n are corrected by -misclosure x (j-1)/n. Use the Basis switch above to see the results after it. Set the tolerance in SETUP, More settings.</div>
+ <h2>Things to check</h2><div id="probs"></div>
+ <h2>Chainages (mm, + fill, - cut)</h2><div style="overflow-x:auto"><table id="chT"></table></div>
+</section>
+
+<section id="s-exp">
+ <div class="m-lv"><h2>Download everything</h2>
+ <button class="btn" id="dlXlsx" style="margin-top:0">Download Excel</button>
+ <button class="btn ghost" id="shXlsx">Share Excel</button>
+ <div class="hint">One Excel file with the level book (reduced levels, design, cut and fill, TBM checks, closure), the chainage results with flags and volumes, the TBM and closure table, and a summary. A blank row separates each chainage.</div>
+ <div id="unsaved" class="hint" style="margin-top:8px"></div>
+ <h2>For the script</h2>
+ <button class="btn ghost" id="dlCsv" style="margin-top:0">Download readings (CSV)</button>
+ <div class="hint">Only the typed readings: REMARKS, BS, IS, FS, TBM_RL, CHAINAGE. Use it with the script or send it to Claude.</div>
+ </div>
+ <div class="m-dp"><h2>Download everything</h2>
+ <button class="btn" id="dlDip" style="margin-top:0">Download Excel</button>
+ <button class="btn ghost" id="shDip">Share Excel</button>
+ <div class="hint">One Excel file: PEG MARKINGS (with the signs), DIPPING TARGETS, FIELD BOOK (BS, IS, FS, CP, RL, remarks, pegs), and CLOSURE.</div>
+ <div id="unsavedD" class="hint" style="margin-top:8px"></div></div>
+ <h2>Backup (both jobs)</h2>
+ <div class="hint">Download a backup at every break. It holds Cut / Fill and Dippings together.</div>
+ <button class="btn ghost" id="dlJson" style="margin-top:0">Download backup</button>
+ <label>Restore a backup</label><input id="upJson" type="file" accept=".json">
+ <button class="btn danger" id="reset">Clear everything</button>
+</section>
+
+<div id="edit" class="edit"><b id="edTitle">Edit row</b>
+ <label>Remarks</label><input id="edRem">
+ <div class="grid"><div><label>BS</label><input id="edBs" type="number" inputmode="numeric"></div><div><label>IS</label><input id="edIs" type="number" inputmode="numeric"></div></div>
+ <div class="grid"><div><label>FS</label><input id="edFs" type="number" inputmode="numeric"></div><div><label>TBM RL</label><input id="edTbm" type="number" inputmode="numeric"></div></div>
+ <button class="btn" id="edSave">Save changes</button><button class="btn danger" id="edDel">Delete this row</button><button class="btn ghost" id="edCancel">Cancel</button></div>
+<nav><button data-t="setup" class="on">SETUP</button><button data-t="entry">ENTRY</button><button data-t="dip">PEGS</button><button data-t="log">LOG</button><button data-t="res">RESULTS</button><button data-t="exp">SAVE</button></nav>
+<script>
+/* Level-book core: mirrors scripts/levelbook.py (no dependencies). */
+var OFFS = ['4.5L', '3L', 'CL', '3R', '4.5R'];
+var SEG_W = [1.5, 3, 3, 1.5];
+
+function parseStation(v) {
+  if (v === null || v === undefined) return null;
+  if (typeof v === 'number') return v;
+  var s = String(v).trim(); if (!s) return null;
+  var m = /^(\d+)\s*\+\s*(\d{1,3}(?:\.\d+)?)$/.exec(s);
+  if (m) return parseInt(m[1], 10) * 1000 + parseFloat(m[2]);
+  var n = parseFloat(s.replace(/,/g, '')); return isNaN(n) ? null : n;
+}
+function fmtCh(m) { var k = Math.floor(m / 1000), r = Math.round(m % 1000); return k + '+' + ('00' + r).slice(-3); }
+function divRound(a, b) { var s = a < 0 ? -1 : 1; return s * Math.floor((2 * Math.abs(a) + b) / (2 * b)); }   // half away from zero, integers
+function num(x) { return typeof x === 'number' && isFinite(x); }
+function toNum(v) { if (v === null || v === undefined || v === '') return null; var n = Number(String(v).replace(/,/g, '').trim()); return isFinite(n) ? n : null; }
+
+/* ---------- design import: paste from Excel / CSV ---------- */
+function splitLine(l) { return l.indexOf('\t') >= 0 ? l.split('\t') : (l.indexOf(';') >= 0 ? l.split(';') : l.split(',')); }
+function parseDesign(text) {
+  if (/^PK/.test(text)) throw new Error('That is an Excel file, not text. Use Choose file to pick it.');
+  var lines = text.split(/\r?\n/).filter(function (l) { return l.trim(); });
+  return parseDesignRows(lines.map(function (l) { return splitLine(l).map(function (c) { return c.trim().replace(/^"|"$/g, ''); }); }));
+}
+function parseDesignRows(rows) {
+  var warn = [];
+  var hi = -1, map = null;
+  for (var i = 0; i < Math.min(rows.length, 40); i++) {
+    var low = rows[i].map(function (c) { return c.toLowerCase().replace(/[%()\[\]]/g, ' ').replace(/\s+/g, ' ').trim(); });
+    var st = low.findIndex(function (c) { return /^(station|chainage|chain|sta|ch)/.test(c); });
+    var cl = low.findIndex(function (c) { return /^(cl|centre ?line|center ?line|design (level|rl)|ffl|fgl|finished|formation)/.test(c); });
+    if (st >= 0 && cl >= 0) {
+      var sl = low.findIndex(function (c) { return /(slope|crossfall|cross fall|camber|fall|x-?fall|grade) ?(l|lt|left)\b/.test(c) || /\b(l|lt|left) (slope|crossfall|camber|fall)/.test(c); });
+      var sr = low.findIndex(function (c) { return /(slope|crossfall|cross fall|camber|fall|x-?fall|grade) ?(r|rt|right)\b/.test(c) || /\b(r|rt|right) (slope|crossfall|camber|fall)/.test(c); });
+      var sym = -1;
+      if (sl < 0 && sr < 0) sym = low.findIndex(function (c) { return /(crossfall|cross fall|camber|slope|grade)/.test(c); });
+      var ix = function (re) { return low.findIndex(function (c) { return re.test(c); }); };
+      var l45 = ix(/^4\.5 ?(l|lt|left)$/), l3 = ix(/^3 ?(l|lt|left)$/), r3 = ix(/^3 ?(r|rt|right)$/), r45 = ix(/^4\.5 ?(r|rt|right)$/);
+      if (l3 < 0 && r3 < 0) low.forEach(function (c, j) { var side = j < cl ? 'l' : (j > cl ? 'r' : ''); if (!side) return;       // headers that are just 4.5 and 3 either side of CL
+        if (/^3(\.0+)?$/.test(c)) { if (side === 'l') l3 = j; else r3 = j; } else if (/^4\.50?$/.test(c)) { if (side === 'l') l45 = j; else r45 = j; } });
+      hi = i; map = { st: st, cl: cl, sl: sl, sr: sr, sym: sym, l3: l3, r3: r3, l45: l45, r45: r45 }; break;
+    }
+  }
+  if (hi < 0) throw new Error('No header row with a Station/Chainage column and a CL / design level column was found.');
+  var out = [];
+  for (var k = hi + 1; k < rows.length; k++) {
+    var r = rows[k], m = parseStation(r[map.st]); if (m === null) continue;
+    var d = { m: m, cl: toNum(r[map.cl]) };
+    if (map.sl >= 0) d.sl = toNum(r[map.sl]); if (map.sr >= 0) d.sr = toNum(r[map.sr]);
+    if (map.sym >= 0) { d.sl = toNum(r[map.sym]); d.sr = d.sl; d.sym = true; }
+    if (map.sl < 0 && map.sr < 0 && map.sym < 0) {          // levels given at the offsets: slopes from the 3 m points
+      var vl3 = map.l3 >= 0 ? toNum(r[map.l3]) : null, vr3 = map.r3 >= 0 ? toNum(r[map.r3]) : null;
+      if (num(d.cl) && num(vl3)) d.sl = (vl3 - d.cl) / 3; if (num(d.cl) && num(vr3)) d.sr = (vr3 - d.cl) / 3;
+      var v45l = map.l45 >= 0 ? toNum(r[map.l45]) : null, v45r = map.r45 >= 0 ? toNum(r[map.r45]) : null;
+      if (num(d.cl) && num(v45l) && num(d.sl) && Math.abs((v45l - d.cl) - 4.5 * d.sl) > 0.003) d.off45 = true;
+      if (num(d.cl) && num(v45r) && num(d.sr) && Math.abs((v45r - d.cl) - 4.5 * d.sr) > 0.003) d.off45 = true;
+    }
+    out.push(d);
+  }
+  if (out.some(function (d) { return d.off45; })) warn.push('Some 4.5 m levels are not on the same slope as the 3 m levels. The page uses one slope per side taken from the 3 m point, so the 4.5 m points can differ slightly from your table.');
+  var all = []; out.forEach(function (d) { if (num(d.sl)) all.push(d.sl); if (num(d.sr)) all.push(d.sr); });
+  if (all.some(function (v) { return Math.abs(v) > 0.3; })) { out.forEach(function (d) { if (num(d.sl)) d.sl /= 100; if (num(d.sr)) d.sr /= 100; }); warn.push('Slopes looked like percentages; divided by 100.'); }
+  if (map.sym >= 0 && out.length && out.every(function (d) { return d.sl >= 0; })) { out.forEach(function (d) { d.sl = -d.sl; d.sr = -d.sr; }); warn.push('A single crossfall column of positive numbers was read as falling away from the centreline on both sides; check against the drawing.'); }
+  out = out.filter(function (d) { return num(d.cl) && num(d.sl) && num(d.sr); });
+  if (!out.length) throw new Error('No complete design rows (station, CL, slopes) were found.');
+  out.sort(function (a, b) { return a.m - b.m; });
+  return { stations: out.map(function (d) { return { m: d.m, cl: d.cl, sl: d.sl, sr: d.sr }; }), warnings: warn };
+}
+function offsetLevels(d) { return [d.cl + d.sl * 4.5, d.cl + d.sl * 3, d.cl, d.cl + d.sr * 3, d.cl + d.sr * 4.5]; }
+function designAt(st, m, pos, offMm) {
+  var lo = -1; for (var i = 0; i < st.length; i++) { if (st[i].m <= m) lo = i; else break; }
+  if (lo < 0) return { level: null, kind: 'NO DESIGN' };
+  var v = offsetLevels(st[lo])[pos - 1];
+  if (st[lo].m === m) return { level: v + offMm / 1000, kind: 'exact' };
+  if (lo >= st.length - 1) return { level: null, kind: 'NO DESIGN' };
+  var v2 = offsetLevels(st[lo + 1])[pos - 1];
+  return { level: v + (m - st[lo].m) / (st[lo + 1].m - st[lo].m) * (v2 - v) + offMm / 1000, kind: 'interpolated' };
+}
+
+/* ---------- calculation ---------- */
+function calc(rows, setup, stations) {
+  var res = [], warn = [], hi = null, n = 0, lastM = null, lastPos = null, startM = parseStation(setup.start);
+  rows.forEach(function (r, k) {
+    var o = { idx: k, remarks: r.remarks || '', bs: r.bs, is: r.is, fs: r.fs, tbm: r.tbm, restart: r.restart,
+              hi: null, n: null, pos: null, m: null, red: null, design: null, kind: null, diffMm: null, label: '', rlFs: null, tbmChecked: null, miss: null, loop: null, setupJ: null, corr: null, redCl: null, diffCl: null, labelCl: '' };
+    if (r.bs !== null && r.bs !== undefined) {
+      if (r.tbm !== null && r.tbm !== undefined) hi = r.tbm + r.bs;
+      else if (r.fs !== null && r.fs !== undefined && hi !== null) hi = hi - r.fs + r.bs;
+      else { hi = null; warn.push('row ' + (k + 1) + ': a BS needs a TBM RL or a FS (CP row)'); }
+      o.hi = hi;
+    } else o.hi = ((r.is !== null && r.is !== undefined) || (r.fs !== null && r.fs !== undefined)) && hi !== null ? hi : null;
+    if ((num(r.bs) || num(r.fs)) && lastPos !== null && lastPos < 5) warn.push('row ' + (k + 1) + ': instrument change before 5 readings of chainage ' + fmtCh(lastM));
+    if (num(r.is)) {
+      n++; var pos = (n - 1) % 5 + 1; o.n = n; o.pos = pos; var m;
+      if (pos > 1) m = lastM; else if (r.restart) m = parseStation(r.restart); else if (lastM === null) m = startM; else m = lastM + setup.interval;
+      o.m = lastM = m; lastPos = pos;
+      if (o.hi === null) warn.push('row ' + (k + 1) + ': no instrument height (put a TBM row above)'); else o.red = o.hi - r.is;
+      var d = designAt(stations, m, pos, setup.offsetMm); o.design = d.level; o.kind = d.kind;
+      if (d.level !== null && o.red !== null) {
+        var micro = Math.round(d.level * 1e6) - Math.round(o.red) * 1000;          // micro-metres, exact integers
+        var d4 = divRound(micro, 100);                                              // 0.1 mm units
+        o.diffM = d4 / 10000; o.diffMm = divRound(d4, 10);
+        o.label = Math.abs(o.diffM) > 0.7 ? 'INVESTIGATE' : (o.diffM > 0 ? 'FILL' : (o.diffM < 0 ? 'CUT' : 'NO WORK'));
+        if (o.diffM === 0) o.label = 'NO WORK';
+      } else if (d.kind === 'NO DESIGN') o.label = 'NO DESIGN';
+    }
+    res.push(o);
+  });
+  if (lastPos !== null && lastPos < 5) warn.push('last chainage ' + fmtCh(lastM) + ' has only ' + lastPos + ' of 5 readings');
+  var checks = [];
+  res.forEach(function (o, k) {
+    if (num(o.fs) && !num(o.bs) && o.hi !== null) {
+      o.rlFs = o.hi - o.fs; var ref = o.tbm, nx = res[k + 1];
+      if (!num(ref) && nx && num(nx.bs) && num(nx.tbm)) ref = nx.tbm;
+      o.tbmChecked = num(ref) ? ref : null;
+      if (o.tbmChecked !== null) {
+        o.miss = o.rlFs - o.tbmChecked;
+        var ok = Math.abs(o.miss) <= setup.tbmTol;
+        checks.push({ row: k + 1, rlAtFs: o.rlFs, tbm: o.tbmChecked, miss: o.miss, ok: ok, tol: setup.tbmTol });
+        if (!ok) warn.push('row ' + (k + 1) + ': TBM CHECK ' + (o.miss > 0 ? '+' : '') + o.miss + ' mm (tolerance ±' + setup.tbmTol + ')');
+      } else checks.push({ row: k + 1, rlAtFs: o.rlFs, tbm: null, miss: null, ok: null });
+    }
+  });
+  var loops = closureCalc(res, setup, checks);
+  warn = warn.filter(function (w) { return w.indexOf('TBM CHECK') < 0; });
+  checks.forEach(function (c) { if (c.miss !== null && !c.ok) warn.push('row ' + c.row + ': TBM CHECK ' + (c.miss > 0 ? '+' : '') + c.miss + ' mm (tolerance \u00b1' + c.tol + ')'); });
+  return { rows: res, warnings: warn, checks: checks, loops: loops, chainages: groupChainages(res, 'diffMm'), chainagesCl: groupChainages(res, 'diffCl') };
+}
+function groupChainages(res, key) {
+  var map = {}, order = [];
+  res.forEach(function (o) { if (o.n === null) return; var k = o.m; if (!map[k]) { map[k] = { m: o.m, pts: [null, null, null, null, null], rows: [null, null, null, null, null] }; order.push(k); } var v = o[key]; map[k].pts[o.pos - 1] = v === undefined ? null : v; map[k].rows[o.pos - 1] = o; });
+  return order.map(function (k) { return map[k]; });
+}
+/* TBM closure: a loop starts at a BS row that carries a TBM RL; a CP (BS and FS, no TBM RL) starts the next set-up.
+   Readings in set-up j of n get -misclosure x (j-1)/n. Mirrors levelbook.py closure(). */
+function rh(x, places) { var f = Math.pow(10, places), s = x < 0 ? -1 : 1; return s * Math.floor(Math.abs(x) * f + 0.5 + 1e-9) / f; }
+function closureCalc(res, setup, checks) {
+  var loop = 0, cps = 0, loops = {};
+  res.forEach(function (r) {
+    if (num(r.bs) && num(r.tbm)) { loop++; cps = 0; } else if (num(r.bs) && num(r.fs)) cps++;
+    r.loop = loop; r.setupJ = cps + 1;
+    var L = loops[loop] || (loops[loop] = { loop: loop, e: 0, n: 0, chainages: 0 });
+    if (r.miss !== null) { L.e += r.miss; L.n += cps + 1; }
+    if (r.pos === 1) L.chainages++;
+  });
+  var out = [];
+  Object.keys(loops).forEach(function (k) { var L = loops[k], km = Math.max(0.05, L.chainages * Math.abs(setup.interval) / 1000);
+    L.km = km; L.tol = setup.tolK ? Math.round(setup.tolK * Math.sqrt(km) * 10) / 10 : setup.tbmTol;
+    L.result = L.n === 0 ? 'no closure check' : (Math.abs(L.e) <= L.tol ? 'WITHIN' : 'OUTSIDE'); if (L.n) out.push(L); });
+  checks.forEach(function (c) { var L = loops[res[c.row - 1].loop]; c.tol = L ? L.tol : setup.tbmTol; if (c.miss !== null) c.ok = Math.abs(c.miss) <= c.tol; });
+  res.forEach(function (r) {
+    r.corr = null; r.redCl = null; r.diffCl = null;
+    if (r.n === null) return; var L = loops[r.loop]; r.corr = L.n === 0 ? 0 : rh(-L.e * (r.setupJ - 1) / L.n, 1);
+    if (r.red === null) return; r.redCl = rh(r.red + r.corr, 0);
+    if (r.design !== null) { var micro = Math.round(r.design * 1e6) - r.redCl * 1000; r.diffCl = divRound(divRound(micro, 100), 10);
+      r.labelCl = r.diffCl > 0 ? 'FILL' : (r.diffCl < 0 ? 'CUT' : 'NO WORK'); }
+  });
+  return out;
+}
+/* per-row notes: things worth checking against the book */
+function notes(res, setup, warnings) {
+  var by = {}, add = function (i, t) { (by[i] = by[i] || []).push(t); }, all = [];
+  warnings.forEach(function (w) { var m = /^row (\d+): (.*)$/.exec(w); if (m) add(+m[1] - 1, m[2]); else all.push(w); });
+  var prevEv = null;
+  res.forEach(function (o, i) {
+    var isEv = o.n === null;
+    if (isEv && num(o.bs) && num(o.fs) && prevEv && prevEv.cp) add(i, 'Second CP in a row: check it against the book');
+    if (isEv && num(o.fs) && prevEv && num(prevEv.fs) && prevEv.fs === o.fs) add(i, 'Same FS as the row above: possible duplicate');
+    if (isEv) prevEv = { cp: num(o.bs) && num(o.fs), fs: o.fs }; else prevEv = null;
+    if (o.n !== null && num(o.diffMm)) {
+      for (var k = i - 1; k >= 0; k--) { var q = res[k]; if (q.n !== null && q.pos === o.pos && q.m !== o.m) { if (num(q.diffMm) && Math.abs(o.diffMm - q.diffMm) > setup.jumpTol) add(i, 'Jump of ' + Math.abs(o.diffMm - q.diffMm) + ' mm from ' + fmtCh(q.m)); break; } }
+      if (o.label === 'INVESTIGATE') add(i, 'Difference over 0.7 m');
+    }
+  });
+  return { by: by, general: all };
+}
+function flags(pts, s) {
+  var have = pts.filter(function (p) { return p !== null; }); if (!have.length) return { cut: 'NO DESIGN', fill: 'NO DESIGN', mc: 0, mf: 0 };
+  var mc = Math.max.apply(null, [0].concat(have.filter(function (p) { return p < 0; }).map(function (p) { return -p; })));
+  var mf = Math.max.apply(null, [0].concat(have.filter(function (p) { return p > 0; })));
+  var cut = mc > s.cutHigh ? 'HIGH' : mc > s.cutMedium ? 'MEDIUM' : mc > s.cutLow ? 'LOW' : mc > 0 ? 'GOOD' : '-';
+  var fill = mf > s.fillHigh ? 'HIGH' : mf >= s.fillMedium ? 'MEDIUM' : mf > 0 ? 'SMALL' : '-';
+  return { cut: cut, fill: fill, mc: mc, mf: mf };
+}
+function posArea(pts) {   // cross-section area (m2) of the positive part of pts (mm)
+  if (pts.some(function (p) { return p === null; })) return null;
+  var a = 0;
+  for (var i = 0; i < 4; i++) {
+    var x = pts[i], y = pts[i + 1], seg;
+    if (x >= 0 && y >= 0) seg = (x + y) / 2; else if (x <= 0 && y <= 0) seg = 0; else if (x > 0) seg = x * x / (2 * (x - y)); else seg = y * y / (2 * (y - x));
+    a += SEG_W[i] * seg / 1000;
+  }
+  return a;
+}
+function volumes(chs, v) {   // v = {width, length, bulking, truck}
+  var tf = 0, tc = 0;
+  chs.forEach(function (c) {
+    var fa = posArea(c.pts); if (fa === null) { c.fillVol = null; c.cutVol = null; return; }
+    var ca = posArea(c.pts.map(function (p) { return -p; }));
+    c.fillVol = fa / 9 * v.width * v.length; c.cutVol = ca / 9 * v.width * v.length;
+    c.trucks = v.truck > 0 ? Math.ceil(c.fillVol * v.bulking / v.truck - 1e-9) : null;
+    tf += c.fillVol; tc += c.cutVol;
+  });
+  return { fill: tf, cut: tc, net: tf - tc, trucks: v.truck > 0 ? Math.ceil(tf * v.bulking / v.truck - 1e-9) : null };
+}
+function toCSV(rows) {   // rows: [{remarks,bs,is,fs,tbm,chainage}]
+  var esc = function (v) { return v === null || v === undefined ? '' : /[",\n]/.test(String(v)) ? '"' + String(v).replace(/"/g, '""') + '"' : String(v); };
+  return 'REMARKS,BS,IS,FS,TBM_RL,CHAINAGE\n' + rows.map(function (r) { return [r.remarks, r.bs, r.is, r.fs, r.tbm, r.chainage].map(esc).join(','); }).join('\n') + '\n';
+}
+
+/* ---------- Dippings: peg markings and dipping targets (design only; no cut / fill instructions) ---------- */
+function rha(x) { return x < 0 ? -Math.floor(-x + 0.5 + 1e-9) : Math.floor(x + 0.5 + 1e-9); }   // half away from zero
+function r3d(x) { return Math.round(x * 1000) / 1000; }
+function markStr(c) { return c > 0 ? '+' + c : (c < 0 ? String(c) : '0'); }
+function dipCalc(cl, l3, r3, pegL, pegR) {   // all levels in mm
+  var ref = r3d(cl + 300), o = { cl: cl, l3: l3, r3: r3, ref: ref, tl: r3d(300 + (cl - l3)), tr: r3d(300 + (cl - r3)), tc: 30 };
+  o.tlc = rha(o.tl / 10); o.trc = rha(o.tr / 10);
+  if (num(pegL)) { o.dl = r3d(ref - pegL); o.ml = rha(o.dl / 10); }
+  if (num(pegR)) { o.dr = r3d(ref - pegR); o.mr = rha(o.dr / 10); }
+  return o;
+}
+function dipAt(stations, m, offMm) {          // design levels at chainage m (offMm = layers added to the BSG design)
+  var c = designAt(stations, m, 3, offMm), a = designAt(stations, m, 2, offMm), b = designAt(stations, m, 4, offMm);
+  if (c.level === null || a.level === null || b.level === null) return null;
+  var mm = function (v) { return Math.round(v * 1e6) / 1e3; };
+  var o = dipCalc(mm(c.level), mm(a.level), mm(b.level)); o.ip = c.kind === 'interpolated'; return o;
+}
+if (false) module.exports = { dipCalc: dipCalc, dipAt: dipAt, rha: rha, markStr: markStr, parseDesignRows: parseDesignRows, parseStation: parseStation, fmtCh: fmtCh, parseDesign: parseDesign, designAt: designAt, calc: calc, flags: flags, volumes: volumes, toCSV: toCSV, posArea: posArea, notes: notes, closureCalc: closureCalc, groupChainages: groupChainages };
+
+/* Minimal .xlsx writer (no libraries): zip with stored files + SpreadsheetML. */
+var CRC_T = null;
+function crc32(b) { if (!CRC_T) { CRC_T = []; for (var n = 0; n < 256; n++) { var c = n; for (var k = 0; k < 8; k++) c = (c & 1) ? (0xEDB88320 ^ (c >>> 1)) : (c >>> 1); CRC_T[n] = c >>> 0; } }
+  var c2 = 0xFFFFFFFF; for (var i = 0; i < b.length; i++) c2 = CRC_T[(c2 ^ b[i]) & 255] ^ (c2 >>> 8); return (c2 ^ 0xFFFFFFFF) >>> 0; }
+function zipStore(files) {   // files: [{name, data: Uint8Array}]
+  var enc = new TextEncoder(), parts = [], central = [], off = 0;
+  function w16(a, v) { a.push(v & 255, (v >> 8) & 255); } function w32(a, v) { a.push(v & 255, (v >> 8) & 255, (v >> 16) & 255, (v >>> 24) & 255); }
+  files.forEach(function (f) { var nm = enc.encode(f.name), crc = crc32(f.data), h = [];
+    w32(h, 0x04034b50); w16(h, 20); w16(h, 0x0800); w16(h, 0); w16(h, 0); w16(h, 0x21); w32(h, crc); w32(h, f.data.length); w32(h, f.data.length); w16(h, nm.length); w16(h, 0);
+    parts.push(new Uint8Array(h), nm, f.data);
+    var c = []; w32(c, 0x02014b50); w16(c, 20); w16(c, 20); w16(c, 0x0800); w16(c, 0); w16(c, 0); w16(c, 0x21); w32(c, crc); w32(c, f.data.length); w32(c, f.data.length); w16(c, nm.length); w16(c, 0); w16(c, 0); w16(c, 0); w16(c, 0); w32(c, 0); w32(c, off);
+    central.push(new Uint8Array(c), nm); off += h.length + nm.length + f.data.length; });
+  var csz = 0; central.forEach(function (p) { csz += p.length; });
+  var e = []; w32(e, 0x06054b50); w16(e, 0); w16(e, 0); w16(e, files.length); w16(e, files.length); w32(e, csz); w32(e, off); w16(e, 0);
+  var all = parts.concat(central, [new Uint8Array(e)]), tot = 0; all.forEach(function (p) { tot += p.length; });
+  var out = new Uint8Array(tot), pos = 0; all.forEach(function (p) { out.set(p, pos); pos += p.length; }); return out;
+}
+function xesc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }).replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, ''); }
+function colName(i) { var s = ''; i++; while (i > 0) { var m = (i - 1) % 26; s = String.fromCharCode(65 + m) + s; i = Math.floor((i - 1) / 26); } return s; }
+
+/* sheets: [{name, widths:[..], rows:[[cell..]], freeze:[row,col], landscape:true}]
+   cell: null | string | number | {v, bold, color, fill, nf, al, italic, size, border, wrap} */
+function xlsxBuild(sheets) {
+  var fonts = ['<font><sz val="10"/><name val="Arial"/></font>'], fills = ['<fill><patternFill patternType="none"/></fill>', '<fill><patternFill patternType="gray125"/></fill>'],
+      nfs = [], xfs = ['<xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>'], reg = {};
+  var borders = ['<border><left/><right/><top/><bottom/><diagonal/></border>', '<border><left style="thin"><color rgb="FFBFBFBF"/></left><right style="thin"><color rgb="FFBFBFBF"/></right><top style="thin"><color rgb="FFBFBFBF"/></top><bottom style="thin"><color rgb="FFBFBFBF"/></bottom><diagonal/></border>'];
+  function idx(arr, x) { var i = arr.indexOf(x); if (i < 0) { arr.push(x); i = arr.length - 1; } return i; }
+  function style(c) {
+    var key = JSON.stringify([c.bold, c.italic, c.color, c.fill, c.nf, c.al, c.size, c.border, c.wrap]); if (reg[key] !== undefined) return reg[key];
+    var f = '<font>' + (c.bold ? '<b/>' : '') + (c.italic ? '<i/>' : '') + '<sz val="' + (c.size || 10) + '"/>' + (c.color ? '<color rgb="FF' + c.color + '"/>' : '') + '<name val="Arial"/></font>';
+    var fi = idx(fonts, f), fl = c.fill ? idx(fills, '<fill><patternFill patternType="solid"><fgColor rgb="FF' + c.fill + '"/><bgColor indexed="64"/></patternFill></fill>') : 0;
+    var nf = 0; if (c.nf) { var s = '<numFmt numFmtId="@" formatCode="' + xesc(c.nf) + '"/>'; var j = nfs.indexOf(c.nf); if (j < 0) { nfs.push(c.nf); j = nfs.length - 1; } nf = 164 + j; }
+    var al = (c.al || c.wrap) ? '<alignment' + (c.al ? ' horizontal="' + c.al + '"' : '') + ' vertical="center"' + (c.wrap ? ' wrapText="1"' : '') + '/>' : '';
+    xfs.push('<xf numFmtId="' + nf + '" fontId="' + fi + '" fillId="' + fl + '" borderId="' + (c.border ? 1 : 0) + '" xfId="0" applyFont="1"' + (fl ? ' applyFill="1"' : '') + (nf ? ' applyNumberFormat="1"' : '') + (c.border ? ' applyBorder="1"' : '') + (al ? ' applyAlignment="1">' + al + '</xf>' : '/>'));
+    reg[key] = xfs.length - 1; return reg[key];
+  }
+  var sheetXml = sheets.map(function (sh) {
+    var rows = '', maxc = 0;
+    sh.rows.forEach(function (row, r) { var cells = ''; var ht = row && row.height ? ' ht="' + row.height + '" customHeight="1"' : ''; var arr = row && row.cells ? row.cells : row;
+      (arr || []).forEach(function (cell, c) { if (cell === null || cell === undefined || cell === '') return; var o = (typeof cell === 'object') ? cell : { v: cell }, ref = colName(c) + (r + 1), s = style(o); if (c + 1 > maxc) maxc = c + 1;
+        if (typeof o.v === 'number' && isFinite(o.v)) cells += '<c r="' + ref + '" s="' + s + '"><v>' + o.v + '</v></c>';
+        else if (o.v === null || o.v === undefined || o.v === '') cells += '<c r="' + ref + '" s="' + s + '"/>';
+        else cells += '<c r="' + ref + '" s="' + s + '" t="inlineStr"><is><t xml:space="preserve">' + xesc(o.v) + '</t></is></c>'; });
+      rows += '<row r="' + (r + 1) + '"' + ht + '>' + cells + '</row>'; });
+    var cols = sh.widths ? '<cols>' + sh.widths.map(function (w, i) { return '<col min="' + (i + 1) + '" max="' + (i + 1) + '" width="' + w + '" customWidth="1"/>'; }).join('') + '</cols>' : '';
+    var fz = sh.freeze ? '<sheetViews><sheetView workbookViewId="0" showGridLines="0"><pane' + (sh.freeze[1] ? ' xSplit="' + sh.freeze[1] + '"' : '') + ' ySplit="' + sh.freeze[0] + '" topLeftCell="' + colName(sh.freeze[1] || 0) + (sh.freeze[0] + 1) + '" activePane="' + (sh.freeze[1] ? 'bottomRight' : 'bottomLeft') + '" state="frozen"/></sheetView></sheetViews>' : '<sheetViews><sheetView workbookViewId="0" showGridLines="0"/></sheetViews>';
+    var merges = sh.merges && sh.merges.length ? '<mergeCells count="' + sh.merges.length + '">' + sh.merges.map(function (m) { return '<mergeCell ref="' + m + '"/>'; }).join('') + '</mergeCells>' : '';
+    return '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetPr><pageSetUpPr fitToPage="1"/></sheetPr>' + fz + '<sheetFormatPr defaultRowHeight="14"/>' + cols + '<sheetData>' + rows + '</sheetData>' + merges + '<pageSetup orientation="' + (sh.landscape ? 'landscape' : 'portrait') + '" fitToWidth="1" fitToHeight="0"/></worksheet>';
+  });
+  var styles = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">' +
+    (nfs.length ? '<numFmts count="' + nfs.length + '">' + nfs.map(function (f, i) { return '<numFmt numFmtId="' + (164 + i) + '" formatCode="' + xesc(f) + '"/>'; }).join('') + '</numFmts>' : '') +
+    '<fonts count="' + fonts.length + '">' + fonts.join('') + '</fonts><fills count="' + fills.length + '">' + fills.join('') + '</fills><borders count="' + borders.length + '">' + borders.join('') + '</borders>' +
+    '<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="' + xfs.length + '">' + xfs.join('') + '</cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>';
+  var enc = new TextEncoder(), files = [];
+  var ct = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>' +
+    sheets.map(function (s, i) { return '<Override PartName="/xl/worksheets/sheet' + (i + 1) + '.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>'; }).join('') + '</Types>';
+  files.push({ name: '[Content_Types].xml', data: enc.encode(ct) });
+  files.push({ name: '_rels/.rels', data: enc.encode('<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>') });
+  files.push({ name: 'xl/workbook.xml', data: enc.encode('<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets>' + sheets.map(function (s, i) { return '<sheet name="' + xesc(s.name) + '" sheetId="' + (i + 1) + '" r:id="rId' + (i + 1) + '"/>'; }).join('') + '</sheets></workbook>') });
+  files.push({ name: 'xl/_rels/workbook.xml.rels', data: enc.encode('<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">' + sheets.map(function (s, i) { return '<Relationship Id="rId' + (i + 1) + '" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet' + (i + 1) + '.xml"/>'; }).join('') + '<Relationship Id="rId' + (sheets.length + 1) + '" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>') });
+  files.push({ name: 'xl/styles.xml', data: enc.encode(styles) });
+  sheetXml.forEach(function (x, i) { files.push({ name: 'xl/worksheets/sheet' + (i + 1) + '.xml', data: enc.encode(x) }); });
+  return zipStore(files);
+}
+if (false) module.exports = { xlsxBuild: xlsxBuild };
+
+var KEYS = { lv: 'levelbook_v1', dp: 'levelbook_dips_v1' }, KEYM = 'levelbook_mode', M = 'lv';
+function newState() { return { setup: { title: '', layer: '', offsetMm: 0, start: '', interval: 20, tbmTol: 10, tolK: null, jumpTol: 250, cutLow: 80, cutMedium: 100, cutHigh: 150, fillMedium: 100, fillHigh: 300, width: 9, length: 20, bulking: 1, truck: null, date: '', leveller: '', instrument: '', weather: '', keepOn: true },
+          designText: '', stations: [], rows: [], pendingRestart: '', theme: '', basis: 'real', exported: 0, pg: [] }; }
+function norm(x) { var d = newState(); if (x && x.setup) { for (var k in x) d[k] = x[k]; d.setup = Object.assign(newState().setup, x.setup); if (!d.pg) d.pg = []; } return d; }
+var ST = { lv: newState(), dp: newState() }, S = ST.lv;
+var R = null, MODE = 'form';
+function $(id) { return document.getElementById(id); }
+function save() { try { localStorage.setItem(KEYS.lv, JSON.stringify(ST.lv)); localStorage.setItem(KEYS.dp, JSON.stringify(ST.dp)); localStorage.setItem(KEYM, M); } catch (e) {} }
+function load() { try { ['lv', 'dp'].forEach(function (k) { var t = localStorage.getItem(KEYS[k]); if (t) { var o = JSON.parse(t); if (o && o.setup) ST[k] = norm(o); } }); var m = localStorage.getItem(KEYM); if (m === 'dp') M = 'dp'; } catch (e) {} S = ST[M]; }
+function recalc() { R = calc(S.rows, S.setup, S.stations); }
+function theme(t) { ST.lv.theme = ST.dp.theme = t; document.documentElement.setAttribute('data-theme', t); $('theme').textContent = t === 'dark' ? 'Light' : 'Dark'; save(); }
+function show(t) { ['setup', 'entry', 'dip', 'log', 'res', 'exp'].forEach(function (k) { $('s-' + k).className = k === t ? 'on' : ''; });
+  document.querySelectorAll('nav button').forEach(function (b) { b.className = b.getAttribute('data-t') === t ? 'on' : ''; });
+  if (t === 'entry') renderEntry(); if (t === 'dip') renderDip(); if (t === 'log') renderLog(); if (t === 'res') renderRes(); if (t === 'exp') renderExp(); try { window.scrollTo(0, 0); } catch (e) {} }
+function title() { var s = S.setup; $('ttl').innerHTML = (s.title || 'Level book') + (s.layer ? ' <span>' + s.layer + '</span>' : ''); }
+function readSetup() { var s = S.setup; s.title = $('title').value; s.layer = $('layer').value; s.start = $('start').value;
+  ['offsetMm', 'interval', 'tbmTol', 'jumpTol', 'width', 'length', 'bulking'].forEach(function (k) { var v = toNum($(k).value); if (v !== null) s[k] = v; }); s.truck = toNum($('truck').value); s.tolK = toNum($('tolK').value);
+  ['date', 'leveller', 'instrument', 'weather'].forEach(function (k) { s[k] = $(k).value; }); s.keepOn = $('keepOn').checked; title(); save(); }
+function fillSetup() { var s = S.setup; $('title').value = s.title; $('layer').value = s.layer; $('start').value = s.start;
+  $('tolK').value = s.tolK === null || s.tolK === undefined ? '' : s.tolK; ['date', 'leveller', 'instrument', 'weather'].forEach(function (k) { $(k).value = s[k] || ''; }); if (!s.date) $('date').value = localDate(); $('keepOn').checked = s.keepOn !== false;
+  ['offsetMm', 'interval', 'tbmTol', 'jumpTol', 'width', 'length', 'bulking'].forEach(function (k) { $(k).value = s[k]; }); $('truck').value = s.truck === null ? '' : s.truck; $('designText').value = S.designText;
+  $('designInfo').textContent = S.stations.length ? S.stations.length + ' stations, ' + fmtCh(S.stations[0].m) + ' to ' + fmtCh(S.stations[S.stations.length - 1].m) : ''; title(); }
+function applyDesign() { try { var d = parseDesign($('designText').value); S.designText = $('designText').value; S.stations = d.stations; save();
+    $('designInfo').innerHTML = d.stations.length + ' stations, ' + fmtCh(d.stations[0].m) + ' to ' + fmtCh(d.stations[d.stations.length - 1].m) + (d.warnings.length ? '<div class="bad">' + d.warnings.join('<br>') + '</div>' : ''); }
+  catch (e) { $('designInfo').innerHTML = '<div class="bad">' + e.message + '</div>'; } }
+
+/* ---- read an .xlsx file in the browser (no libraries): zip + xml ---- */
+function u16(b, o) { return b[o] | (b[o + 1] << 8); } function u32(b, o) { return (b[o] | (b[o + 1] << 8) | (b[o + 2] << 16) | (b[o + 3] << 24)) >>> 0; }
+function utf8(b) { return new TextDecoder('utf-8').decode(b); }
+async function inflateRaw(u8, limit) {
+  var rd = new Blob([u8]).stream().pipeThrough(new DecompressionStream('deflate-raw')).getReader(), parts = [], n = 0;
+  for (;;) { var r = await rd.read(); if (r.done) break; parts.push(r.value); n += r.value.length; if (limit && n > limit) { try { rd.cancel(); } catch (e) {} break; } }
+  var out = new Uint8Array(n), o = 0; parts.forEach(function (p) { out.set(p, o); o += p.length; }); return out;
+}
+async function unzip(buf) {
+  var b = new Uint8Array(buf), i = b.length - 22; while (i >= 0 && u32(b, i) !== 0x06054b50) i--; if (i < 0) throw new Error('This is not a valid .xlsx file.');
+  var cnt = u16(b, i + 10), p = u32(b, i + 16), files = {};
+  for (var k = 0; k < cnt; k++) { if (u32(b, p) !== 0x02014b50) break; var nl = u16(b, p + 28), el = u16(b, p + 30), cl = u16(b, p + 32);
+    files[utf8(b.subarray(p + 46, p + 46 + nl))] = { m: u16(b, p + 10), cs: u32(b, p + 20), lh: u32(b, p + 42) }; p += 46 + nl + el + cl; }
+  return { names: Object.keys(files), get: async function (name, limit) { var f = files[name]; if (!f) return null; var nl2 = u16(b, f.lh + 26), el2 = u16(b, f.lh + 28), st = f.lh + 30 + nl2 + el2, data = b.subarray(st, st + f.cs);
+    return f.m === 0 ? data : inflateRaw(data, limit); } };
+}
+function colIdx(ref) { var s = /^[A-Z]+/.exec(ref)[0], n = 0; for (var i = 0; i < s.length; i++) n = n * 26 + s.charCodeAt(i) - 64; return n - 1; }
+function unesc(s) { return s.replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&apos;/g, "'").replace(/&#(\d+);/g, function (_, d) { return String.fromCharCode(+d); }).replace(/&amp;/g, '&'); }
+/* Reads only what a design table needs: the first 3000 rows and 80 columns of each sheet. Engineers' files often carry
+   hundreds of thousands of empty formatted cells; a full XML parse of those froze the phone, so they are skipped here. */
+async function readXlsx(buf) {
+  if (typeof DecompressionStream === 'undefined') throw new Error('This browser cannot open Excel files here. In Excel use Save As CSV, or copy the table and paste it.');
+  var z = await unzip(buf), txt = async function (n, lim) { var d = await z.get(n, lim); return d ? utf8(d) : null; };
+  var wb = await txt('xl/workbook.xml'); if (!wb) throw new Error('No workbook found in the file.');
+  var rels = (await txt('xl/_rels/workbook.xml.rels')) || '', target = {};
+  rels.replace(/<Relationship\b[^>]*>/g, function (t) { var id = /\bId="([^"]*)"/.exec(t), tg = /\bTarget="([^"]*)"/.exec(t); if (id && tg) target[id[1]] = tg[1]; return t; });
+  var sst = [], ss = await txt('xl/sharedStrings.xml', 6000000);
+  if (ss) { var sre = /<si\b[^>]*?(?:\/>|>([\s\S]*?)<\/si>)/g, mm; while ((mm = sre.exec(ss)) && sst.length < 200000) { var tx = '', tr = /<t\b[^>]*>([\s\S]*?)<\/t>/g, q; while ((q = tr.exec(mm[1] || ''))) tx += q[1]; sst.push(unesc(tx)); } }
+  var sheets = []; wb.replace(/<sheet\b[^>]*>/g, function (t) { var nm = /\bname="([^"]*)"/.exec(t), id = /\br:id="([^"]*)"/.exec(t); sheets.push({ name: nm ? unesc(nm[1]) : 'Sheet', rid: id ? id[1] : null }); return t; });
+  var out = [];
+  for (var s = 0; s < sheets.length; s++) {
+    var tg = target[sheets[s].rid] || ('worksheets/sheet' + (s + 1) + '.xml'), path = tg.charAt(0) === '/' ? tg.slice(1) : 'xl/' + tg.replace(/^\.\//, ''), xml = await txt(path, 6000000); if (!xml) continue;
+    var rows = [], rre = /<row\b([^>]*?)(?:\/>|>([\s\S]*?)<\/row>)/g, rm;
+    while ((rm = rre.exec(xml))) {
+      var rn = /\br="(\d+)"/.exec(rm[1]); rn = rn ? +rn[1] : rows.length + 1; if (rn > 3000) break;
+      var arr = [], cre = /<c\b([^>]*?)(?:\/>|>([\s\S]*?)<\/c>)/g, cm;
+      while ((cm = cre.exec(rm[2] || ''))) {
+        var ref = /\br="([A-Z]+)\d+"/.exec(cm[1]), ty = /\bt="([^"]*)"/.exec(cm[1]); ty = ty ? ty[1] : '';
+        var v = /<v>([\s\S]*?)<\/v>/.exec(cm[2] || ''), val = '';
+        if (ty === 's' && v) val = sst[parseInt(v[1], 10)] || ''; else if (ty === 'inlineStr') { var tt = /<t\b[^>]*>([\s\S]*?)<\/t>/.exec(cm[2] || ''); val = tt ? unesc(tt[1]) : ''; } else if (v) val = unesc(v[1]);
+        if (val === '') continue; var j = ref ? colIdx(ref[1]) : arr.length; if (j > 80) continue; while (arr.length < j) arr.push(''); arr[j] = val;
+      }
+      while (rows.length < rn - 1) rows.push([]); rows[rn - 1] = arr;
+    }
+    out.push({ name: sheets[s].name, rows: rows.map(function (r) { return r || []; }) });
+  }
+  return out;
+}
+async function loadDesignFile(f) {
+  var info = $('designInfo'); info.textContent = 'Reading ' + f.name + '...'; await new Promise(function (r) { setTimeout(r, 40); });
+  try {
+    if (f.size > 30000000) throw new Error('That file is very large (over 30 MB). Open it in Excel, copy only the design table and paste it into the box above.');
+    var buf = await f.arrayBuffer(), head = new Uint8Array(buf.slice(0, 2)), isZip = head[0] === 0x50 && head[1] === 0x4b;
+    if (/\.xls$/i.test(f.name) && !isZip) throw new Error('Old .xls files cannot be read. In Excel use Save As .xlsx or CSV.');
+    if (!isZip) { $('designText').value = utf8(new Uint8Array(buf.slice(0, 3000000))); applyDesign(); return; }
+    var sheets = await readXlsx(buf), order = sheets.slice().sort(function (a, b) { return (/design/i.test(b.name) ? 1 : 0) - (/design/i.test(a.name) ? 1 : 0); }), tried = [], hit = null;
+    for (var i = 0; i < order.length && !hit; i++) { try { var d = parseDesignRows(order[i].rows.map(function (r) { return r.map(function (c) { return String(c).trim(); }); })); hit = { sheet: order[i], d: d }; } catch (e) { tried.push(order[i].name); } }
+    if (!hit) throw new Error('No design table found. Sheets looked at: ' + tried.join(', ') + '. The table needs a Station/Chainage column and a CL column, plus slopes or levels at 3 m left and right.');
+    S.designText = 'Station\tSlope L\tCL\tSlope R\n' + hit.d.stations.map(function (d) { return d.m + '\t' + d.sl + '\t' + d.cl + '\t' + d.sr; }).join('\n'); $('designText').value = S.designText; S.stations = hit.d.stations; save();
+    info.innerHTML = 'Sheet ' + hit.sheet.name + ': ' + hit.d.stations.length + ' stations, ' + fmtCh(hit.d.stations[0].m) + ' to ' + fmtCh(hit.d.stations[hit.d.stations.length - 1].m) + (hit.d.warnings.length ? '<div class="bad">' + hit.d.warnings.join('<br>') + '</div>' : '');
+  } catch (e) { info.innerHTML = '<div class="bad">' + e.message + '</div>'; }
+}
+function cls(mm) { if (mm === null || mm === undefined) return ''; var s = S.setup;
+  if (mm < 0) { var a = -mm; return a > s.cutHigh ? 't-h' : a > s.cutMedium ? 't-m' : a > s.cutLow ? 't-l' : 't-g'; }
+  if (mm > 0) return mm > s.fillHigh ? 'f-h' : mm >= s.fillMedium ? 'f-m' : 'f-s'; return ''; }
+function sg(v) { return v === null || v === undefined ? '' : (v > 0 ? '+' + v : String(v)); }
+function nextInfo(extra) { var rows = S.rows.concat(extra || [{ is: 0, remarks: '', bs: null, fs: null, tbm: null, restart: S.pendingRestart || null }]);
+  var t = calc(rows, S.setup, S.stations), o = t.rows[S.rows.length]; return { m: o.m, pos: o.pos, tail: t }; }
+function say(kind, html) { var m = $('msg'); m.className = kind; m.innerHTML = html; if (kind === 'bad' && navigator.vibrate) { try { navigator.vibrate(150); } catch (e) {} } }
+
+/* ---- entry: one chainage at a time (several inputs, one press) ---- */
+function renderEntry() {
+  recalc(); if (M === 'dp') { var hh = curHi(); $('dipHi2').innerHTML = hh.hi === null ? 'No instrument height yet. Add the TBM first.' : 'Instrument height (HI): <b>' + Math.round(hh.hi) + ' mm</b>'; $('unsavedE').textContent = ''; return; } var un = S.rows.length - (S.exported || 0); $('unsavedE').textContent = un > 0 ? un + ' entries not downloaded yet' : ''; var ready = S.rows.length && R.rows.some(function (o) { return o.hi !== null; });
+  if (!S.rows.length) { $('chn').textContent = 'TBM'; $('chsub').textContent = 'add the benchmark first'; $('pts').innerHTML = ''; $('done').innerHTML = ''; return; }
+  if (!S.setup.start) { $('chn').textContent = '-'; $('chsub').textContent = 'set the start chainage in SETUP'; $('pts').innerHTML = ''; return; }
+  var ni = nextInfo(); $('chn').textContent = fmtCh(ni.m); $('chsub').textContent = ni.pos === 1 ? 'new chainage' : 'continuing, from ' + OFFS[ni.pos - 1];
+  var cur = ni.pos === 1 ? null : ni.m, dh = '';
+  if (cur !== null) R.rows.forEach(function (o) { if (o.n !== null && o.m === cur) dh += '<span>' + OFFS[o.pos - 1] + ' ' + o.is + '</span>'; });
+  $('done').innerHTML = dh;
+  var h = ''; for (var p = ni.pos; p <= 5; p++) h += '<div class="pt"><span class="lab">' + OFFS[p - 1] + '</span><input data-p="' + p + '" type="number" inputmode="numeric" enterkeyhint="' + (p === 5 ? 'done' : 'next') + '" placeholder="mm"><span class="pv" data-pv="' + p + '"></span></div>';
+  $('pts').innerHTML = h; var first = $('pts').querySelector('input'); if (first && MODE === 'form') { try { first.focus(); } catch (e) {} }
+  $('pts').querySelectorAll('input').forEach(function (inp) {
+    inp.oninput = preview;
+    inp.onkeydown = function (e) { if (e.key === 'Enter') { e.preventDefault(); var all = $('pts').querySelectorAll('input'), i = Array.prototype.indexOf.call(all, inp); if (i < all.length - 1) all[i + 1].focus(); else addForm(); } };
+  });
+}
+function formValues() { var vals = [], gap = false, inputs = $('pts').querySelectorAll('input');
+  inputs.forEach(function (inp) { var v = toNum(inp.value); if (v === null) { gap = true; return; } if (gap) vals.bad = true; vals.push(Math.round(v)); }); return vals; }
+function preview() { var vals = formValues(); $('pts').querySelectorAll('.pv').forEach(function (e) { e.textContent = ''; e.className = 'pv'; }); if (!vals.length || vals.bad) return;
+  var rows = S.rows.concat(vals.map(function (v, i) { return { is: v, remarks: '', bs: null, fs: null, tbm: null, restart: (i === 0 && S.pendingRestart) ? S.pendingRestart : null }; })), t = calc(rows, S.setup, S.stations);
+  vals.forEach(function (v, i) { var o = t.rows[S.rows.length + i], e = document.querySelector('[data-pv="' + o.pos + '"]'); if (e && o.diffMm !== null && o.diffMm !== undefined) { e.textContent = sg(o.diffMm); e.className = 'pv ' + cls(o.diffMm); } }); }
+function addForm() { var vals = formValues(); if (vals.bad) { say('bad', 'Fill the points in order: a point is empty before a filled one.'); return; } if (!vals.length) { say('bad', 'Type at least one reading.'); return; } addReadings(vals); }
+
+/* ---- batch: many readings, one press ---- */
+function batchValues() { var toks = $('batchIn').value.split(/[\s,;]+/).filter(Boolean), vals = [], badTok = [];
+  toks.forEach(function (t) { var v = toNum(t); if (v === null) badTok.push(t); else vals.push(Math.round(v)); }); vals.badTok = badTok; return vals; }
+function batchPreview() { var vals = batchValues(), el = $('batchInfo');
+  if (!vals.length) { el.textContent = '0 readings'; return; }
+  if (!S.rows.length || !S.setup.start) { el.textContent = 'Add the TBM and set the start chainage first.'; return; }
+  var ni = nextInfo(), rows = S.rows.concat(vals.map(function (v, i) { return { is: v, remarks: '', bs: null, fs: null, tbm: null, restart: (i === 0 && S.pendingRestart) ? S.pendingRestart : null }; })), t = calc(rows, S.setup, S.stations);
+  var a = t.rows[S.rows.length], b = t.rows[t.rows.length - 1];
+  el.innerHTML = vals.length + ' readings: ' + fmtCh(a.m) + ' ' + OFFS[a.pos - 1] + ' to ' + fmtCh(b.m) + ' ' + OFFS[b.pos - 1] + (b.pos < 5 ? ' <span class="bad">(ends part-way through a chainage)</span>' : '') + (vals.badTok.length ? '<br><span class="bad">Not numbers: ' + vals.badTok.slice(0, 5).join(' ') + '</span>' : ''); }
+function addBatch() { var vals = batchValues(); if (vals.badTok.length) { say('bad', 'Remove the entries that are not numbers: ' + vals.badTok.slice(0, 5).join(' ')); return; } if (!vals.length) { say('bad', 'Type the readings first.'); return; } addReadings(vals); $('batchIn').value = ''; batchPreview(); }
+
+/* ---- add readings (both modes) ---- */
+function addReadings(vals) {
+  recalc(); if (!S.rows.length || !R.rows.some(function (o) { return o.hi !== null; })) { say('bad', 'Add the TBM first.'); return; }
+  var base = S.rows.length, ni = nextInfo(); var firstIsNew = ni.pos === 1;
+  vals.forEach(function (v, i) { S.rows.push({ remarks: '', bs: null, is: v, fs: null, tbm: null, restart: (i === 0 && firstIsNew && S.pendingRestart) ? S.pendingRestart : null }); });
+  if (firstIsNew) S.pendingRestart = ''; save(); recalc();
+  var alerts = [], fresh = R.rows.slice(base);
+  fresh.forEach(function (o) { var prev = null; for (var i = base + (o.idx - base) - 1; i >= 0; i--) { var q = R.rows[i]; if (q.n !== null && q.pos === o.pos && q.m !== o.m) { prev = q; break; } }
+    if (prev && num(prev.diffMm) && num(o.diffMm) && Math.abs(o.diffMm - prev.diffMm) > S.setup.jumpTol) alerts.push(fmtCh(o.m) + ' ' + OFFS[o.pos - 1] + ': ' + Math.abs(o.diffMm - prev.diffMm) + ' mm different from ' + fmtCh(prev.m));
+    if (o.label === 'INVESTIGATE') alerts.push(fmtCh(o.m) + ' ' + OFFS[o.pos - 1] + ': difference over 0.7 m'); });
+  var last = fresh[fresh.length - 1], chs = {}; fresh.forEach(function (o) { chs[o.m] = 1; });
+  var line = vals.length === 1 ? fmtCh(last.m) + ' ' + OFFS[last.pos - 1] + ': RED ' + last.red + ', design ' + (last.design === null ? '-' : last.design.toFixed(3)) + ', ' + (num(last.diffMm) ? sg(last.diffMm) + ' mm' : 'no design')
+    : vals.length + ' readings added (' + Object.keys(chs).length + ' chainage' + (Object.keys(chs).length > 1 ? 's' : '') + ')';
+  var tint = ''; var lm = last.m; var cells = [null, null, null, null, null]; R.rows.forEach(function (o) { if (o.n !== null && o.m === lm) cells[o.pos - 1] = o.diffMm; });
+  tint = '<table class="mini" style="margin-top:8px"><tr>' + OFFS.map(function (o) { return '<th>' + o + '</th>'; }).join('') + '</tr><tr>' + cells.map(function (c) { return '<td class="' + cls(c) + '" style="text-align:center">' + (c === null ? '' : sg(c)) + '</td>'; }).join('') + '</tr></table>';
+  say(alerts.length ? 'bad' : 'ok', '<b>' + line + '</b>' + tint + (alerts.length ? '<div class="al" style="margin-top:8px">Check: ' + alerts.slice(0, 6).join('<br>') + (alerts.length > 6 ? '<br>and ' + (alerts.length - 6) + ' more' : '') + '</div>' : ''));
+  renderEntry();
+}
+function setMode(m) { MODE = m; $('mForm').className = m === 'form' ? 'on' : ''; $('mBatch').className = m === 'batch' ? 'on' : ''; $('formBox').style.display = m === 'form' ? '' : 'none'; $('batchBox').style.display = m === 'batch' ? '' : 'none'; if (m === 'batch') { batchPreview(); try { $('batchIn').focus(); } catch (e) {} } else renderEntry(); }
+
+/* ---- events ---- */
+function openEv(k) { ['tbm', 'cp', 'fs', 'rs'].forEach(function (x) { $('ev-' + x).className = 'ev' + (x === k ? ' on' : ''); }); }
+function evTbm() { var bs = toNum($('tbmBs').value), rl = toNum($('tbmRl').value); if (bs === null || rl === null) { say('bad', 'Type the BS and the TBM RL.'); return; }
+  S.rows.push({ remarks: ('TBM ' + $('tbmName').value).trim(), bs: bs, is: null, fs: null, tbm: rl, restart: null }); ['tbmBs', 'tbmRl', 'tbmName'].forEach(function (i) { $(i).value = ''; }); done('TBM added.'); }
+function evCp() { var fs = toNum($('cpFs').value), bs = toNum($('cpBs').value); if (fs === null || bs === null) { say('bad', 'Type the FS and the new BS.'); return; }
+  S.rows.push({ remarks: 'CP', bs: bs, is: null, fs: fs, tbm: null, restart: null }); $('cpFs').value = ''; $('cpBs').value = ''; done('Change point added.'); }
+function evFs() { var fs = toNum($('fsFs').value), rl = toNum($('fsRl').value); if (fs === null) { say('bad', 'Type the FS.'); return; }
+  S.rows.push({ remarks: 'FS check', bs: null, is: null, fs: fs, tbm: rl, restart: null }); $('fsFs').value = ''; $('fsRl').value = ''; save(); recalc(); openEv('');
+  var l = R.rows[R.rows.length - 1];
+  if (l.miss !== null) say(Math.abs(l.miss) <= S.setup.tbmTol ? 'ok' : 'bad', '<b>TBM check ' + sg(l.miss) + ' mm</b><br>RL at FS ' + l.rlFs + ' against TBM ' + l.tbmChecked + ' (tolerance \u00b1' + S.setup.tbmTol + ')');
+  else say('info', 'Check added. RL at FS ' + l.rlFs + '. Add the TBM level on the BS row that follows to see the misclosure.'); renderEntry(); }
+function evRs() { var t = $('rsCh').value.trim(); if (parseStation(t) === null) { say('bad', 'Type a chainage like 3+740.'); return; } S.pendingRestart = t; $('rsCh').value = ''; done('The next reading is at ' + t + '.'); }
+function done(m) { save(); recalc(); openEv(''); say('info', m); renderEntry(); }
+function undo() { if (!S.rows.length) return; var r = S.rows.pop(); if (r.restart) S.pendingRestart = r.restart; save(); renderEntry(); say('info', 'Last entry removed.'); }
+
+/* ---- other screens ---- */
+function localDate() { var d = new Date(); return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
+function renderLog() { recalc(); var h = '<tr><th>#</th><th>Point</th><th>Entry</th><th>RED</th><th>Diff</th></tr>';
+  R.rows.forEach(function (o, i) { var e = o.n !== null ? o.is : (o.remarks + (o.bs !== null ? ' BS ' + o.bs : '') + (o.fs !== null ? ' FS ' + o.fs : '') + (o.tbm !== null ? ' RL ' + o.tbm : ''));
+    h += '<tr data-i="' + i + '"><td>' + (i + 1) + '</td><td>' + (o.n !== null ? fmtCh(o.m) + ' ' + OFFS[o.pos - 1] : '') + '</td><td>' + e + '</td><td>' + (o.red === null ? '' : o.red) + '</td><td class="' + cls(o.diffMm) + '">' + sg(o.diffMm) + '</td></tr>';
+    if (o.pos === 5) h += '<tr class="sep"><td colspan="5"></td></tr>'; });
+  $('logT').innerHTML = h; }
+var EDIT = -1;
+function openEdit(i) { var r = S.rows[i]; EDIT = i; $('edTitle').textContent = 'Row ' + (i + 1); $('edRem').value = r.remarks || '';
+  ['Bs', 'Is', 'Fs', 'Tbm'].forEach(function (k) { var key = { Bs: 'bs', Is: 'is', Fs: 'fs', Tbm: 'tbm' }[k]; $('ed' + k).value = r[key] === null || r[key] === undefined ? '' : r[key]; }); $('edit').className = 'edit on'; }
+function saveEdit() { var r = S.rows[EDIT]; if (!r) return; r.remarks = $('edRem').value; r.bs = toNum($('edBs').value); r.is = toNum($('edIs').value); r.fs = toNum($('edFs').value); r.tbm = toNum($('edTbm').value);
+  $('edit').className = 'edit'; save(); renderLog(); }
+function delEdit() { if (EDIT < 0) return; if (confirm('Delete row ' + (EDIT + 1) + '? Later chainages will renumber.')) { S.rows.splice(EDIT, 1); EDIT = -1; $('edit').className = 'edit'; save(); renderLog(); } }
+
+function basisChains() { return S.basis === 'closure' ? R.chainagesCl : R.chainages; }
+function renderRes() { recalc(); var s = S.setup, c = {}, f = {}, ch = basisChains();
+  $('bReal').className = S.basis === 'closure' ? '' : 'on'; $('bCl').className = S.basis === 'closure' ? 'on' : '';
+  $('basisNote').textContent = S.basis === 'closure' ? 'Levels after spreading each loop\'s TBM misclosure over its set-ups (adjusted). The real, surveyed results are the default and are in the Excel download.' : 'Real results from the readings as booked, nothing adjusted.';
+  ch.forEach(function (x) { x.fl = flags(x.pts, s); c[x.fl.cut] = (c[x.fl.cut] || 0) + 1; f[x.fl.fill] = (f[x.fl.fill] || 0) + 1; });
+  var kv = function (a, b) { return '<div class="kv"><span>' + a + '</span><b>' + b + '</b></div>'; };
+  $('tot').innerHTML = kv('Chainages', ch.length) + kv('Cut  high / medium / low / good', (c.HIGH || 0) + ' / ' + (c.MEDIUM || 0) + ' / ' + (c.LOW || 0) + ' / ' + (c.GOOD || 0)) + kv('Fill  high / medium / small', (f.HIGH || 0) + ' / ' + (f.MEDIUM || 0) + ' / ' + (f.SMALL || 0)) + (c['NO DESIGN'] ? kv('No design', c['NO DESIGN']) : '');
+  readSetup(); var v = volumes(ch, { width: s.width, length: s.length, bulking: s.bulking, truck: s.truck || 0 });
+  $('vol').innerHTML = kv('To add (m3)', v.fill.toFixed(1)) + kv('To trim (m3)', v.cut.toFixed(1)) + kv('Net, + brings in (m3)', v.net.toFixed(1)) + (v.trucks !== null ? kv('Truck loads for the fill', v.trucks) : '');
+  var k = '';
+  R.loops.forEach(function (L) { k += kv('Loop ' + L.loop + ': misclosure over ' + L.n + ' set-up' + (L.n > 1 ? 's' : '') + ', tolerance \u00b1' + L.tol, '<span class="' + (L.result === 'OUTSIDE' ? 'bad' : '') + '">' + sg(L.e) + ' mm ' + L.result.toLowerCase() + '</span>'); });
+  R.checks.filter(function (x) { return x.miss === null; }).forEach(function (x) { k += kv('Row ' + x.row + ': RL at FS ' + x.rlAtFs, 'no TBM level to compare'); });
+  $('chk').innerHTML = k || '<div class="hint">No TBM checks yet.</div>';
+  var nt = notes(R.rows, s, R.warnings), ph = ''; Object.keys(nt.by).forEach(function (i) { nt.by[i].forEach(function (t) { ph += '<div class="note"><b>Row ' + (+i + 1) + '</b> ' + t + '</div>'; }); }); nt.general.forEach(function (t) { ph += '<div class="note">' + t + '</div>'; });
+  $('probs').innerHTML = ph || '<div class="hint">Nothing to check.</div>';
+  var t = '<tr><th>Ch</th>' + OFFS.map(function (o) { return '<th>' + o + '</th>'; }).join('') + '<th>Flag</th></tr>';
+  ch.forEach(function (x) { t += '<tr><td>' + fmtCh(x.m) + '</td>' + x.pts.map(function (p) { return '<td class="' + cls(p) + '">' + sg(p) + '</td>'; }).join('') + '<td>' + x.fl.cut + ' / ' + x.fl.fill + '</td></tr>'; }); $('chT').innerHTML = t; }
+
+/* ---- downloads ---- */
+function csvText() { var lastCh = null, rows = S.rows.map(function (r, i) { var o = R && R.rows[i] ? R.rows[i] : null, chn = null; if (o && o.n !== null && o.pos === 1) chn = fmtCh(o.m); return { remarks: r.remarks, bs: r.bs, is: r.is, fs: r.fs, tbm: r.tbm, chainage: chn }; }); return toCSV(rows); }
+var TIER = { th: ['FF9999', null], tm: ['FFC37A', null], tl: ['FFEB84', null], tg: ['C6E0B4', null], fh: ['2E75B6', 'FFFFFF'], fm: ['9DC3E6', null], fs: ['DDEBF7', null] };
+function tierOf(mm) { var c = cls(mm); return c ? TIER[c.replace('-', '')] : null; }
+function H(t) { var i = t.indexOf('('), up = i < 0 ? t.toUpperCase() : t.slice(0, i).toUpperCase() + t.slice(i); return { v: up, bold: true, color: 'FFFFFF', fill: '1F3864', al: 'center', border: true, wrap: true }; }
+function buildExcel() {
+  recalc(); var s = S.setup, nt = notes(R.rows, s, R.warnings), BAND = 'EAF2FB', EV = 'EDEDED';
+  // --- LEVEL BOOK
+  var heads = ['No.', 'Chainage', 'Point', 'Remarks', 'BS', 'IS', 'FS', 'TBM RL', 'HI (COL)', 'RED', 'Design RL (m)', 'Difference (m)', 'Cut / Fill', 'RL at FS (HI - FS)', 'TBM RL checked', 'Misclosure (mm)', 'Closure correction (mm)', 'RED after closure', 'Difference after closure (mm)', 'Cut / Fill after closure', 'Note'];
+  var rows = [{ cells: heads.map(H), height: 44 }], blk = 0;
+  R.rows.forEach(function (o, i) {
+    if (o.pos === 1) blk++;
+    var bg = o.n === null ? EV : (blk % 2 === 0 ? BAND : null), b = function (v, extra) { var c = { v: v, fill: bg, border: true, al: 'center' }; for (var k in extra) c[k] = extra[k]; return c; };
+    var dT = tierOf(o.diffMm), cT = tierOf(o.diffCl), n = (nt.by[i] || []).join('; ');
+    var mis = null; if (o.miss !== null) { var ck = R.checks.filter(function (c) { return c.row === i + 1; })[0]; var okm = ck && ck.ok; mis = b(o.miss, { nf: '+0;-0;0', fill: okm ? 'C6E0B4' : 'FF9999', bold: true }); }
+    rows.push([b(i + 1, { color: '808080' }), b(o.n !== null ? fmtCh(o.m) : null, { bold: true }), b(o.n !== null ? OFFS[o.pos - 1] : null), b(o.remarks), b(o.bs, { nf: '0' }), b(o.is, { nf: '0' }), b(o.fs, { nf: '0' }), b(o.tbm, { nf: '0' }), b(o.hi, { nf: '0' }),
+      b(o.red, { nf: '0' }), b(o.design === null ? (o.kind === 'NO DESIGN' ? 'NO DESIGN' : null) : Math.round(o.design * 10000) / 10000, { nf: '0.000' }),
+      b(o.diffM === undefined || o.diffM === null ? null : o.diffM, { nf: '+0.000;-0.000;0.000', fill: dT ? dT[0] : bg, color: dT && dT[1] }), b(o.label || null, { bold: true, fill: dT ? dT[0] : bg, color: dT && dT[1] }),
+      b(o.rlFs, { nf: '0' }), b(o.tbmChecked, { nf: '0' }), mis || b(null), b(o.corr === null ? null : o.corr, { nf: '+0.0;-0.0;0.0' }), b(o.redCl, { nf: '0' }),
+      b(o.diffCl === null ? null : o.diffCl, { nf: '+0;-0;0', fill: cT ? cT[0] : bg, color: cT && cT[1] }), b(o.labelCl || null, { bold: true, fill: cT ? cT[0] : bg, color: cT && cT[1] }), b(n || null, { al: 'left', color: n ? 'B3261E' : null })]);
+    if (o.pos === 5) rows.push([]);                                  // blank row after each chainage
+  });
+  var sh1 = { name: 'LEVEL BOOK', widths: [6, 11, 7, 16, 8, 8, 8, 11, 11, 11, 12, 13, 11, 12, 12, 12, 12, 12, 14, 12, 46], rows: rows, freeze: [1, 3], landscape: true };
+  // --- CHAINAGES
+  var v1 = volumes(R.chainages, { width: s.width, length: s.length, bulking: s.bulking, truck: s.truck || 0 }), v2 = volumes(R.chainagesCl, { width: s.width, length: s.length, bulking: s.bulking, truck: s.truck || 0 });
+  var h2 = ['Chainage', '4.5L (mm)', '3L (mm)', 'CL (mm)', '3R (mm)', '4.5R (mm)', 'Max cut (mm)', 'Max fill (mm)', 'Cut flag', 'Fill flag', 'Fill volume (m3)', 'Cut volume (m3)', 'Truck loads', '',
+            '4.5L after closure', '3L after closure', 'CL after closure', '3R after closure', '4.5R after closure', 'Max cut after closure', 'Cut flag after closure', 'Fill flag after closure'];
+  var r2 = [{ cells: h2.map(function (t) { return t ? H(t) : null; }), height: 44 }];
+  var cut = { HIGH: 'FF9999', MEDIUM: 'FFC37A', LOW: 'FFEB84', GOOD: 'C6E0B4' }, fl = { HIGH: ['2E75B6', 'FFFFFF'], MEDIUM: ['9DC3E6', null], SMALL: ['DDEBF7', null] };
+  R.chainages.forEach(function (x, i) {
+    var f1 = flags(x.pts, s), y = R.chainagesCl[i], f2 = flags(y.pts, s), bg = i % 2 ? BAND : null, c = function (v, e) { var o = { v: v, fill: bg, border: true, al: 'center' }; for (var k in e) o[k] = e[k]; return o; };
+    var pt = function (p) { var t = tierOf(p); return c(p, { nf: '+0;-0;0', fill: t ? t[0] : bg, color: t && t[1] }); };
+    r2.push([c(fmtCh(x.m), { bold: true })].concat(x.pts.map(pt), [c(f1.mc, { nf: '0' }), c(f1.mf, { nf: '0' }), c(f1.cut, { bold: true, fill: cut[f1.cut] || bg }), c(f1.fill, { bold: true, fill: fl[f1.fill] ? fl[f1.fill][0] : bg, color: fl[f1.fill] && fl[f1.fill][1] }),
+      c(x.fillVol === null || x.fillVol === undefined ? null : Math.round(x.fillVol * 10) / 10, { nf: '#,##0.0' }), c(x.cutVol === null || x.cutVol === undefined ? null : Math.round(x.cutVol * 10) / 10, { nf: '#,##0.0' }), c(x.trucks === undefined ? null : x.trucks, { nf: '0' }), null],
+      y.pts.map(pt), [c(f2.mc, { nf: '0' }), c(f2.cut, { bold: true, fill: cut[f2.cut] || bg }), c(f2.fill, { bold: true, fill: fl[f2.fill] ? fl[f2.fill][0] : bg, color: fl[f2.fill] && fl[f2.fill][1] })]));
+  });
+  var sh2 = { name: 'CHAINAGES', widths: [11, 9, 9, 9, 9, 9, 10, 10, 10, 10, 12, 12, 9, 3, 11, 11, 11, 11, 11, 12, 12, 12], rows: r2, freeze: [1, 1], landscape: true };
+  // --- TBM & CLOSURE
+  var r3 = [{ cells: ['Loop', 'Misclosure (mm)', 'Set-ups', 'Chainages', 'Distance (km)', 'Tolerance (mm)', 'Result'].map(H), height: 34 }];
+  R.loops.forEach(function (L) { var bad = L.result === 'OUTSIDE', c = function (v, e) { var o = { v: v, border: true, al: 'center' }; for (var k in e) o[k] = e[k]; return o; };
+    r3.push([c(L.loop), c(L.e, { nf: '+0;-0;0' }), c(L.n), c(L.chainages), c(Math.round(L.km * 100) / 100, { nf: '0.00' }), c(L.tol, { nf: '0.0' }), c(L.result, { bold: true, fill: bad ? 'FF9999' : 'C6E0B4' })]); });
+  r3.push([]); r3.push({ cells: ['Log row', 'RL at FS', 'TBM RL', 'Misclosure (mm)', 'Tolerance (mm)', 'Result'].map(H), height: 34 });
+  R.checks.forEach(function (x) { var c = function (v, e) { var o = { v: v, border: true, al: 'center' }; for (var k in e) o[k] = e[k]; return o; }; r3.push([c(x.row), c(x.rlAtFs, { nf: '0' }), c(x.tbm, { nf: '0' }), c(x.miss, { nf: '+0;-0;0' }), c(x.tol, { nf: '0.0' }), c(x.miss === null ? 'no TBM level' : (x.ok ? 'WITHIN' : 'OUTSIDE'), { bold: true, fill: x.miss === null ? null : (x.ok ? 'C6E0B4' : 'FF9999') })]); });
+  r3.push([]); r3.push([{ v: 'Closure adjustment: the misclosure of a loop is spread over its set-ups. Readings in set-up j of n are corrected by -misclosure x (j-1)/n. The LEVEL BOOK sheet shows both the surveyed and the after-closure values.', italic: true, color: '595959' }]);
+  var sh3 = { name: 'TBM AND CLOSURE', widths: [10, 14, 10, 14, 14, 14, 14], rows: r3, landscape: true };
+  // --- SUMMARY
+  var c1 = {}, f1c = {}; R.chainages.forEach(function (x) { var f = flags(x.pts, s); c1[f.cut] = (c1[f.cut] || 0) + 1; f1c[f.fill] = (f1c[f.fill] || 0) + 1; });
+  var kv = function (k, v, nf) { return [{ v: k, bold: true, border: true }, { v: v, border: true, al: 'left', nf: nf }]; };
+  var r4 = [[{ v: (s.title || 'LEVEL BOOK').toUpperCase() + (s.layer ? ': ' + s.layer : ''), bold: true, size: 14, color: 'FFFFFF', fill: '1F3864' }, { v: '', fill: '1F3864' }], [],
+    kv('Date', s.date), kv('Leveller', s.leveller), kv('Instrument', s.instrument), kv('Weather', s.weather), kv('Start chainage', s.start), kv('Interval (m)', s.interval), kv('Added to design (mm)', s.offsetMm), [],
+    kv('Readings', R.rows.filter(function (o) { return o.n !== null; }).length), kv('Chainages', R.chainages.length),
+    kv('Cut high / medium / low / good', (c1.HIGH || 0) + ' / ' + (c1.MEDIUM || 0) + ' / ' + (c1.LOW || 0) + ' / ' + (c1.GOOD || 0)), kv('Fill high / medium / small', (f1c.HIGH || 0) + ' / ' + (f1c.MEDIUM || 0) + ' / ' + (f1c.SMALL || 0)), [],
+    kv('Road width (m)', s.width), kv('Length per chainage (m)', s.length), kv('Fill to add (m3), surveyed', Math.round(v1.fill * 10) / 10, '#,##0.0'), kv('Cut to trim (m3), surveyed', Math.round(v1.cut * 10) / 10, '#,##0.0'), kv('Net, + brings in (m3)', Math.round(v1.net * 10) / 10, '#,##0.0'),
+    kv('Fill to add (m3), after closure', Math.round(v2.fill * 10) / 10, '#,##0.0'), kv('Cut to trim (m3), after closure', Math.round(v2.cut * 10) / 10, '#,##0.0')];
+  if (v1.trucks !== null) r4.push(kv('Truck loads for the fill (surveyed)', v1.trucks));
+  r4.push([]); r4.push([{ v: 'THINGS TO CHECK', bold: true }]);
+  var any = false; Object.keys(nt.by).forEach(function (i) { nt.by[i].forEach(function (t) { any = true; r4.push([{ v: 'Row ' + (+i + 1), border: true }, { v: t, border: true, al: 'left' }]); }); }); nt.general.forEach(function (t) { any = true; r4.push([{ v: '', border: true }, { v: t, border: true, al: 'left' }]); }); if (!any) r4.push([{ v: 'Nothing to check.' }]);
+  var sh4 = { name: 'SUMMARY', widths: [34, 70], rows: r4 };
+  return xlsxBuild([sh1, sh2, sh3, sh4]);
+}
+function dl(name, data, type) { var a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([data], { type: type })); a.download = name; document.body.appendChild(a); a.click(); setTimeout(function () { document.body.removeChild(a); }, 500); }
+function stamp() { return (M === 'dp' ? 'dippings_' : '') + (S.setup.layer || 'levels').replace(/\W+/g, '_') + '_' + localDate(); }
+function marked() { S.exported = S.rows.length + (S.pg || []).length; save(); renderExp(); }
+function renderExp() { var n = S.rows.length + (S.pg || []).length - (S.exported || 0); if ($('unsavedD')) $('unsavedD').textContent = n > 0 ? n + ' entr' + (n === 1 ? 'y' : 'ies') + ' added since the last download.' : ((S.rows.length + (S.pg || []).length) ? 'Everything is downloaded.' : ''); $('unsaved').textContent = n > 0 ? n + ' entr' + (n === 1 ? 'y' : 'ies') + ' added since the last download.' : (S.rows.length ? 'Everything is downloaded.' : ''); }
+function shareXlsx() { readSetup(); var data = buildExcel(), name = stamp() + '_level_book.xlsx', type = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', file;
+  try { file = new File([data], name, { type: type }); } catch (e) { dl(name, data, type); marked(); return; }
+  if (navigator.canShare && navigator.canShare({ files: [file] })) navigator.share({ files: [file], title: name }).then(marked).catch(function () {}); else { dl(name, data, type); marked(); } }
+
+/* ================= DIPPINGS: peg markings and design dipping targets ================= */
+var DIPSRC = 'rd';
+function curHi() { recalc(); var h = null, lp = 0; R.rows.forEach(function (o) { if (o.hi !== null) h = o.hi; if (o.loop) lp = o.loop; }); return { hi: h, loop: lp }; }
+function pegStat(g) { var L = null; R.loops.forEach(function (x) { if (x.loop === g.loop) L = x; }); if (!L) return { s: 'unchecked' }; return { s: L.result === 'OUTSIDE' ? 'failed' : 'ok', e: L.e, tol: L.tol }; }
+function nextPegCh() { var l = S.pg[S.pg.length - 1], st = parseStation(S.setup.start); return l ? l.m + (S.setup.interval || 20) : (st === null ? 0 : st); }
+function howTo(side, mk) { return mk > 0 ? 'Place the ruler on the ' + side + ' peg and measure ' + mk + ' cm UP from the peg top. Building line ABOVE the peg top.' : mk < 0 ? 'Place the ruler on the ' + side + ' peg and measure ' + (-mk) + ' cm DOWN from the peg top. Building line BELOW the peg top.' : 'Building line at the peg top.'; }
+function pegCard(g, i) {
+  var d = dipAt(S.stations, g.m, S.setup.offsetMm), st = pegStat(g), del = '<button class="link no-print" data-del="' + i + '">Delete</button>', hd = del + '<b>' + fmtCh(g.m) + '</b>' + (d && d.ip ? ' <span class="hint">design interpolated</span>' : '');
+  if (!d) return '<div class="pegc">' + hd + '<div class="bad" style="margin-top:6px">NO DESIGN at this chainage. Check the design range in SETUP.</div></div>';
+  var x = dipCalc(d.cl, d.l3, d.r3, g.L, g.R);
+  if (st.s === 'failed') return '<div class="pegc">' + hd + '<div class="bad" style="margin-top:6px"><b>BLOCKED.</b> This levelling run failed its closure check (' + sg(Math.round(st.e)) + ' mm, tolerance \u00b1' + st.tol + '). The peg levels are not approved, so no marking is shown. Check the book or re-level.</div></div>';
+  var side = function (n, mk, rl, df) { return '<div class="pegb ' + (mk > 0 ? 'up' : mk < 0 ? 'dn' : 'zr') + '"><div class="hint">' + n + ' PEG \u00b7 RL ' + Math.round(rl) + '</div><div class="mk">' + n + ': ' + markStr(mk) + '</div><div class="ins">' + howTo(n.toLowerCase(), mk) + '</div><div class="hint">exact ' + sg(r3d(df / 10)) + ' cm</div></div>'; };
+  return '<div class="pegc">' + hd + ' <span class="hint">reference RL ' + r3d(x.ref) + '</span>' + (st.s === 'unchecked' ? '<div class="bad hint">Closure not checked yet: end this run with an FS check on a known TBM.</div>' : '') + '<div class="pegg">' + side('LEFT', x.ml, g.L, x.dl) + side('RIGHT', x.mr, g.R, x.dr) + '</div></div>';
+}
+function renderDip() {
+  recalc(); var s = S.setup, h = curHi();
+  $('dipHi').innerHTML = h.hi === null ? 'No instrument height yet. Go to LEVELS and add the TBM first.' : 'Instrument height (HI): <b>' + Math.round(h.hi) + ' mm</b>';
+  if (!$('dChn').value) $('dChn').value = fmtCh(nextPegCh());
+  $('dRd').className = DIPSRC === 'rd' ? 'on' : ''; $('dRl').className = DIPSRC === 'rl' ? 'on' : ''; dipPrev();
+  $('dipCards').innerHTML = S.pg.length ? S.pg.map(pegCard).join('') : '<div class="hint">No pegs entered yet.</div>';
+  var st = S.stations, a = parseStation($('dFrom').value), z = parseStation($('dTo').value);
+  if (a === null) { a = st.length ? st[0].m : null; if (a !== null) $('dFrom').value = fmtCh(a); } if (z === null) { z = st.length ? st[st.length - 1].m : null; if (z !== null) $('dTo').value = fmtCh(z); }
+  var t = '<tr><th>Ch</th><th>4.5L</th><th>Centre</th><th>4.5R</th></tr>', n = 0, iv = Math.abs(s.interval) || 20;
+  if (a !== null && z !== null) for (var m = a; m <= z && n < 300; m += iv, n++) { var d = dipAt(st, m, s.offsetMm);
+    t += d ? '<tr><td>' + fmtCh(m) + (d.ip ? '*' : '') + '</td><td>' + d.tlc + '<br><span class="hint">' + r3d(d.tl / 10) + '</span></td><td>30</td><td>' + d.trc + '<br><span class="hint">' + r3d(d.tr / 10) + '</span></td></tr>' : '<tr><td>' + fmtCh(m) + '</td><td colspan="3" class="bad">NO DESIGN</td></tr>'; }
+  $('dipTargets').innerHTML = n ? t : '<tr><td class="hint">Load the design in SETUP first.</td></tr>';
+}
+function dipPrev() {
+  var h = curHi(), ch = parseStation($('dChn').value), l = toNum($('dL').value), r = toNum($('dR').value), e = $('dipPv'), rl = function (v) { return DIPSRC === 'rd' ? h.hi - v : v; };
+  if (ch === null) { e.textContent = 'Type a chainage like 2+640.'; return; }
+  var d = dipAt(S.stations, ch, S.setup.offsetMm); if (!d) { e.textContent = 'No design at ' + fmtCh(ch) + '. Check the design range in SETUP.'; return; }
+  if (DIPSRC === 'rd' && h.hi === null) { e.textContent = 'Add the TBM first (LEVELS), so the instrument height is known.'; return; }
+  var x = dipCalc(d.cl, d.l3, d.r3, l === null ? null : rl(l), r === null ? null : rl(r));
+  e.innerHTML = 'Reference RL ' + r3d(x.ref) + ' mm<br>LEFT <b>' + (x.ml === undefined ? '?' : markStr(x.ml)) + '</b> &nbsp; RIGHT <b>' + (x.mr === undefined ? '?' : markStr(x.mr)) + '</b>';
+}
+function addPeg() {
+  var h = curHi(), ch = parseStation($('dChn').value), l = toNum($('dL').value), r = toNum($('dR').value), m = $('dMsg');
+  if (ch === null || l === null || r === null) { m.innerHTML = '<span class="bad">Type the chainage and both pegs.</span>'; return; }
+  if (DIPSRC === 'rd' && h.hi === null) { m.innerHTML = '<span class="bad">Add the TBM first in LEVELS.</span>'; return; }
+  var rl = function (v) { return DIPSRC === 'rd' ? h.hi - v : v; };
+  S.pg = S.pg.filter(function (g) { return g.m !== ch; }); S.pg.push({ m: ch, L: rl(l), R: rl(r), Lin: l, Rin: r, src: DIPSRC, loop: h.loop, n: S.rows.length });
+  S.pg.sort(function (a, b) { return a.m - b.m; }); save(); $('dL').value = ''; $('dR').value = ''; $('dChn').value = fmtCh(nextPegCh()); m.textContent = ''; renderDip();
+}
+function dipExcel() {
+  recalc(); var s = S.setup, BAND = 'EAF2FB', cell = function (bg) { return function (v, e) { var o = { v: v, fill: bg, border: true, al: 'center' }; for (var k in e) o[k] = e[k]; return o; }; };
+  var r1 = [{ cells: ['Chainage', 'Reference RL (mm)', 'Left peg RL (mm)', 'Left difference (mm)', 'LEFT MARK (cm)', 'Right peg RL (mm)', 'Right difference (mm)', 'RIGHT MARK (cm)', 'Closure status'].map(H), height: 44 }];
+  S.pg.forEach(function (g, i) { var c = cell(i % 2 ? BAND : null), d = dipAt(S.stations, g.m, s.offsetMm), st = pegStat(g);
+    if (!d) { r1.push([c(fmtCh(g.m), { bold: true }), c('NO DESIGN', { bold: true, fill: 'FF9999' })]); return; }
+    var x = dipCalc(d.cl, d.l3, d.r3, g.L, g.R), mk = function (m) { return c(markStr(m), { bold: true, size: 12, fill: m > 0 ? 'DDEBF7' : m < 0 ? 'FFC7CE' : 'C6E0B4' }); };
+    if (st.s === 'failed') { r1.push([c(fmtCh(g.m), { bold: true }), c(x.ref, { nf: '0.0' }), c(g.L, { nf: '0' }), c(null), c('BLOCKED', { bold: true, fill: 'FF9999' }), c(g.R, { nf: '0' }), c(null), c('BLOCKED', { bold: true, fill: 'FF9999' }), c('FAILED closure ' + sg(Math.round(st.e)) + ' mm', { fill: 'FF9999' })]); return; }
+    r1.push([c(fmtCh(g.m), { bold: true }), c(x.ref, { nf: '0.0' }), c(g.L, { nf: '0' }), c(x.dl, { nf: '+0.0;-0.0;0' }), mk(x.ml), c(g.R, { nf: '0' }), c(x.dr, { nf: '+0.0;-0.0;0' }), mk(x.mr), c(st.s === 'ok' ? 'closure OK' : 'closure NOT CHECKED', { fill: st.s === 'ok' ? 'C6E0B4' : 'FFEB84' })]); });
+  var sh1 = { name: 'PEG MARKINGS', widths: [11, 14, 14, 14, 13, 14, 14, 13, 24], rows: r1, freeze: [1, 1], landscape: true };
+  var r2 = [{ cells: ['Chainage', 'Centre design RL (mm)', '3L design RL (mm)', '3R design RL (mm)', 'Left target (mm)', 'LEFT 4.5L (cm)', 'CENTRE (cm)', 'Right target (mm)', 'RIGHT 4.5R (cm)'].map(H), height: 44 }];
+  var a = parseStation($('dFrom') ? $('dFrom').value : ''), z = parseStation($('dTo') ? $('dTo').value : ''), st = S.stations; if (a === null && st.length) a = st[0].m; if (z === null && st.length) z = st[st.length - 1].m;
+  var n = 0, iv = Math.abs(s.interval) || 20; if (a !== null && z !== null) for (var m = a; m <= z && n < 1000; m += iv, n++) { var c = cell(n % 2 ? BAND : null), d = dipAt(st, m, s.offsetMm);
+    r2.push(d ? [c(fmtCh(m), { bold: true }), c(d.cl, { nf: '0.0' }), c(d.l3, { nf: '0.0' }), c(d.r3, { nf: '0.0' }), c(d.tl, { nf: '0.0' }), c(d.tlc, { nf: '0', bold: true }), c(30, { nf: '0', bold: true }), c(d.tr, { nf: '0.0' }), c(d.trc, { nf: '0', bold: true })] : [c(fmtCh(m), { bold: true }), c('NO DESIGN', { fill: 'FF9999' })]); }
+  var sh2 = { name: 'DIPPING TARGETS', widths: [11, 16, 15, 15, 14, 13, 12, 14, 13], rows: r2, freeze: [1, 1], landscape: true };
+  var r3 = [{ cells: ['Chainage / point', 'BS', 'IS', 'FS', 'CP', 'HI (mm)', 'RL (mm)', 'Remarks', 'Misclosure (mm)'].map(H), height: 34 }], BG = 'EDEDED';
+  var pegRows = function (k) { S.pg.filter(function (g) { return g.n === k; }).forEach(function (g) { ['L', 'R'].forEach(function (sd) { var c = cell(null), rd = g.src === 'rd'; r3.push([c(fmtCh(g.m) + ' ' + (sd === 'L' ? 'LEFT PEG' : 'RIGHT PEG'), { bold: true }), c(null), c(rd ? (sd === 'L' ? g.Lin : g.Rin) : null, { nf: '0' }), c(null), c(null), c(null), c(sd === 'L' ? g.L : g.R, { nf: '0' }), c(rd ? '' : 'RL typed'), c(null)]); }); }); };
+  for (var k = 0; k <= R.rows.length; k++) { pegRows(k); if (k === R.rows.length) break; var o = R.rows[k], c = cell(BG), mis = o.miss === null ? null : o.miss, rl = num(o.tbm) ? o.tbm : (num(o.rlFs) ? o.rlFs : null);
+    r3.push([c(null), c(o.bs, { nf: '0' }), c(null), c(o.fs, { nf: '0' }), c(num(o.bs) && num(o.fs) ? 'CP' : null), c(o.hi, { nf: '0' }), c(rl, { nf: '0' }), c(o.remarks, { al: 'left' }), c(mis, { nf: '+0;-0;0', bold: true })]); }
+  var sh3 = { name: 'FIELD BOOK', widths: [24, 9, 9, 9, 7, 11, 12, 22, 14], rows: r3, freeze: [1, 1], landscape: true };
+  var r4 = [{ cells: ['Loop', 'Misclosure (mm)', 'Set-ups', 'Chainages', 'Distance (km)', 'Tolerance (mm)', 'Result'].map(H), height: 34 }];
+  R.loops.forEach(function (L) { var bad = L.result === 'OUTSIDE', c = cell(null); r4.push([c(L.loop), c(L.e, { nf: '+0;-0;0' }), c(L.n), c(L.chainages), c(Math.round(L.km * 100) / 100, { nf: '0.00' }), c(L.tol, { nf: '0.0' }), c(L.result, { bold: true, fill: bad ? 'FF9999' : 'C6E0B4' })]); });
+  r4.push([]); r4.push([{ v: 'Peg markings are only approved for runs that closed within tolerance. Surveyed RLs are used; no closure adjustment is applied to pegs.', italic: true, color: '595959' }]);
+  r4.push([]); r4.push([{ v: (s.title || 'DIPPINGS') + ' | layer ' + (s.layer || 'BSG') + ' | added to BSG design ' + s.offsetMm + ' mm | ' + (s.date || '') + ' ' + (s.leveller || ''), color: '595959' }]);
+  return xlsxBuild([sh1, sh2, sh3, { name: 'CLOSURE', widths: [10, 14, 10, 14, 14, 14, 14], rows: r4, landscape: true }]);
+}
+var XT = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
+function shareData(data, name) { var file; try { file = new File([data], name, { type: XT }); } catch (e) { dl(name, data, XT); marked(); return; }
+  if (navigator.canShare && navigator.canShare({ files: [file] })) navigator.share({ files: [file], title: name }).then(marked).catch(function () {}); else { dl(name, data, XT); marked(); } }
+
+/* ---- modes ---- */
+function setModeUI() { document.body.setAttribute('data-m', M); document.querySelectorAll('.modebar button').forEach(function (b) { b.className = b.getAttribute('data-mode') === M ? 'on' : ''; });
+  document.querySelector('nav [data-t=entry]').textContent = M === 'dp' ? 'LEVELS' : 'ENTRY'; }
+function layerSeg() { var o = toNum($('offsetMm').value); document.querySelectorAll('#layerSeg button').forEach(function (b) { b.className = (o !== null && +b.getAttribute('data-off') === o) ? 'on' : ''; }); }
+function switchMode(m) { if (m === M) return; readSetup(); M = m; S = ST[m]; save(); setModeUI(); fillSetup(); recalc(); layerSeg();
+  show((S.rows.length || S.pg.length) ? (m === 'dp' ? 'dip' : 'entry') : 'setup'); }
+function norm2(o) { return norm(o); }
+function pwa() {
+  var web = /^https?:$/.test(location.protocol);
+  if (web && 'serviceWorker' in navigator) { try { navigator.serviceWorker.register('sw.js'); } catch (e) {} }
+  if (web && navigator.storage && navigator.storage.persist) { try { navigator.storage.persist(); } catch (e) {} }
+  if (!web) { var fw = $('fileWarn'); fw.style.display = 'block'; fw.innerHTML = '<b>Running from a file.</b> The phone may lose your entries when it closes this page. Download a backup in SAVE often, or use the installed app version.'; }
+  window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); window._ip = e; $('install').style.display = ''; });
+  $('install').onclick = function () { if (window._ip) window._ip.prompt(); };
+}
+var WL = null; function keepOn() { try { if (S.setup.keepOn !== false && navigator.wakeLock) navigator.wakeLock.request('screen').then(function (l) { WL = l; }).catch(function () {}); } catch (e) {} }
+function init() {
+  load(); setModeUI(); var dark = false; try { dark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches; } catch (e) {}
+  theme(S.theme || (dark ? 'dark' : 'light')); fillSetup(); recalc(); keepOn(); document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible') keepOn(); });
+  document.querySelectorAll('.modebar button').forEach(function (b) { b.onclick = function () { switchMode(b.getAttribute('data-mode')); }; });
+  document.querySelectorAll('#layerSeg button').forEach(function (b) { b.onclick = function () { $('layer').value = b.getAttribute('data-lay'); $('offsetMm').value = b.getAttribute('data-off'); readSetup(); layerSeg(); }; });
+  $('offsetMm').oninput = layerSeg; layerSeg();
+  $('dAdd').onclick = addPeg; ['dChn', 'dL', 'dR'].forEach(function (i) { $(i).oninput = dipPrev; }); $('dFrom').onchange = renderDip; $('dTo').onchange = renderDip;
+  $('dRd').onclick = function () { DIPSRC = 'rd'; renderDip(); }; $('dRl').onclick = function () { DIPSRC = 'rl'; renderDip(); };
+  $('dipCards').onclick = function (e) { var b = e.target.closest('[data-del]'); if (!b) return; if (confirm('Delete these pegs?')) { S.pg.splice(+b.getAttribute('data-del'), 1); save(); renderDip(); } };
+  $('dPrint').onclick = function () { window.print(); };
+  $('dlDip').onclick = function () { readSetup(); dl(stamp() + '_pegs_dippings.xlsx', dipExcel(), XT); marked(); };
+  $('shDip').onclick = function () { readSetup(); shareData(dipExcel(), stamp() + '_pegs_dippings.xlsx'); };
+  pwa();
+  $('theme').onclick = function () { theme(S.theme === 'dark' ? 'light' : 'dark'); };
+  document.querySelectorAll('nav button').forEach(function (b) { b.onclick = function () { readSetup(); show(b.getAttribute('data-t')); }; });
+  $('applyDesign').onclick = function () { readSetup(); applyDesign(); };
+  $('designFile').onchange = function (e) { var f = e.target.files[0]; if (f) { readSetup(); loadDesignFile(f); } };
+  $('toEntry').onclick = function () { readSetup(); show('entry'); };
+  $('mForm').onclick = function () { setMode('form'); }; $('mBatch').onclick = function () { setMode('batch'); };
+  $('addForm').onclick = addForm; $('addBatch').onclick = addBatch; $('batchIn').oninput = batchPreview;
+  document.querySelectorAll('[data-ev]').forEach(function (b) { b.onclick = function () { var k = b.getAttribute('data-ev'); openEv($('ev-' + k).className.indexOf('on') >= 0 ? '' : k); }; });
+  $('okTbm').onclick = evTbm; $('okCp').onclick = evCp; $('okFs').onclick = evFs; $('okRs').onclick = evRs; $('undo').onclick = undo;
+  $('logT').onclick = function (e) { var tr = e.target.closest('tr'); if (!tr || !tr.getAttribute('data-i')) return; openEdit(+tr.getAttribute('data-i')); };
+  $('edSave').onclick = saveEdit; $('edDel').onclick = delEdit; $('edCancel').onclick = function () { $('edit').className = 'edit'; };
+  $('bReal').onclick = function () { S.basis = 'real'; save(); renderRes(); }; $('bCl').onclick = function () { S.basis = 'closure'; save(); renderRes(); };
+  $('dlXlsx').onclick = function () { readSetup(); dl(stamp() + '_level_book.xlsx', buildExcel(), 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'); marked(); };
+  $('shXlsx').onclick = shareXlsx;
+  $('dlCsv').onclick = function () { recalc(); dl(stamp() + '_readings.csv', csvText(), 'text/csv'); marked(); };
+  $('dlJson').onclick = function () { dl(stamp() + '_backup.json', JSON.stringify({ v: 2, lv: ST.lv, dp: ST.dp }), 'application/json'); marked(); };
+  $('upJson').onchange = function (e) { var f = e.target.files[0]; if (!f) return; var r = new FileReader(); r.onload = function () { try { var o = JSON.parse(r.result);
+      if (o.v === 2) { ST.lv = norm(o.lv); ST.dp = norm(o.dp); } else if (o.setup) { ST.lv = norm(o); } else throw 0;
+      S = ST[M]; save(); fillSetup(); theme(S.theme || 'light'); recalc(); layerSeg(); alert('Backup restored.'); } catch (err) { alert('That is not a valid backup file.'); } }; r.readAsText(f); };
+  $('reset').onclick = function () { if (confirm('Clear all ' + (M === 'dp' ? 'Dippings' : 'Cut / Fill') + ' readings, design and settings? The other job is kept.')) { var th = S.theme; ST[M] = newState(); S = ST[M]; S.theme = th; save(); fillSetup(); recalc(); layerSeg(); show('setup'); } };
+  ['width', 'length', 'bulking', 'truck'].forEach(function (k) { $(k).onchange = renderRes; });
+}
+window.__lb = { get S() { return S; }, calc: function () { recalc(); return R; }, csvText: csvText, addReadings: addReadings, buildExcel: buildExcel };
+init();
+</script></body></html>
