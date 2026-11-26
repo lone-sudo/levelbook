@@ -73,7 +73,7 @@ body[data-m=dp] .m-lv,body[data-m=lv] .m-dp{display:none!important}
 body[data-m=lv] nav [data-t=dip],body[data-m=dp] nav [data-t=res]{display:none}
 .seg2 button.on{background:var(--ink);color:var(--bg)}
 .pegc{border:1px solid var(--line);margin:10px 0;padding:10px}.pegg{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:6px}
-.pegb{padding:8px;border:1px solid var(--line)}.pegb .mk{font:700 32px/1.15 var(--mono)}.pegb .ins{font-size:12px;margin-top:4px}
+.pegb{padding:8px;border:1px solid var(--line)}.pegb .mk{font:700 28px/1.15 var(--mono)}
 .pegb.up{background:var(--fs)}.pegb.dn{background:var(--th)}.pegb.zr{background:var(--tg)}
 .pegc .link{float:right}
 @media print{header,nav,.modebar,.no-print,.btn,.how,#fileWarn{display:none!important}body{padding:0}}
@@ -112,6 +112,7 @@ body[data-m=lv] nav [data-t=dip],body[data-m=dp] nav [data-t=res]{display:none}
  <ol class="m-lv"><li>Add the TBM (benchmark) first: tap TBM below.</li><li>Type the five readings for the chainage, then tap Add chainage.</li><li>Moved the instrument? Tap CP. Finished? Tap FS check on a known TBM.</li></ol>
  <ol class="m-dp"><li>Tap TBM and type the BS and the benchmark level.</li><li>Go to PEGS and add the pegs. Come back here to add a CP each time you move the instrument.</li><li>End with an FS check on a known TBM. The pegs are only approved if the check is within tolerance.</li></ol></details>
  <div id="dipHi2" class="hint m-dp" style="margin-bottom:8px"></div>
+ <div id="dipClose" class="m-dp"></div>
  <div id="readout" class="m-lv"><div id="chn">-</div><div id="chsub"></div></div>
  <div id="done" class="m-lv"></div><div id="unsavedE" class="hint"></div>
  <div class="mode m-lv"><button id="mForm" class="on">Chainage</button><button id="mBatch">Batch</button></div>
@@ -131,12 +132,15 @@ body[data-m=lv] nav [data-t=dip],body[data-m=dp] nav [data-t=res]{display:none}
 </section>
 
 <section id="s-dip">
- <details class="how" open><summary>How to use this screen</summary><ol>
-  <li>Level the pegs in LEVELS first (TBM, CP when you move, FS check on a known TBM).</li>
-  <li>Here pick the chainage and type the LEFT and RIGHT peg readings (or their RLs).</li>
-  <li>The big number is what you write on the peg. + means the building line is ABOVE the peg top. - means BELOW.</li>
-  <li>The dipping targets are what the tape should read at 4.5L, centre and 4.5R. They come from the design only.</li></ol></details>
+ <details class="how" open><summary>Instructions (read once)</summary><ol>
+  <li>Level the pegs in LEVELS first: TBM, a CP each time you move, and an FS check on a known TBM.</li>
+  <li>Type the chainage and the LEFT and RIGHT peg readings below. The number in each box is what you write on that peg.</li>
+  <li><b>+ number</b>: put the ruler on top of the peg and measure that many cm UP. The building line is ABOVE the peg top.</li>
+  <li><b>&minus; number</b>: measure that many cm DOWN from the peg top. The building line is BELOW the peg top.</li>
+  <li><b>0</b>: the building line is at the peg top. Brackets show the exact value before rounding.</li>
+  <li>Dipping targets are the tape readings from the building line down at 4.5L, centre (always 30) and 4.5R. They come from the design only.</li></ol></details>
  <div id="dipHi" class="hint"></div>
+ <div id="dipClose2"></div>
  <h2>1 · Add pegs</h2>
  <div class="grid"><div><label>Chainage</label><input id="dChn" placeholder="2+640"></div><div><label>Values typed are</label><div class="seg2" style="margin:0"><button id="dRd" class="on">Staff reading</button><button id="dRl">RL</button></div></div></div>
  <div class="grid"><div><label>LEFT peg (mm)</label><input id="dL" type="number" inputmode="numeric"></div><div><label>RIGHT peg (mm)</label><input id="dR" type="number" inputmode="numeric"></div></div>
@@ -588,7 +592,7 @@ function say(kind, html) { var m = $('msg'); m.className = kind; m.innerHTML = h
 
 /* ---- entry: one chainage at a time (several inputs, one press) ---- */
 function renderEntry() {
-  recalc(); if (M === 'dp') { var hh = curHi(); $('dipHi2').innerHTML = hh.hi === null ? 'No instrument height yet. Add the TBM first.' : 'Instrument height (HI): <b>' + Math.round(hh.hi) + ' mm</b>'; $('unsavedE').textContent = ''; return; } var un = S.rows.length - (S.exported || 0); $('unsavedE').textContent = un > 0 ? un + ' entries not downloaded yet' : ''; var ready = S.rows.length && R.rows.some(function (o) { return o.hi !== null; });
+  recalc(); if (M === 'dp') { var hh = curHi(); $('dipHi2').innerHTML = hh.hi === null ? 'No instrument height yet. Add the TBM first.' : 'Instrument height (HI): <b>' + Math.round(hh.hi) + ' mm</b>'; $('unsavedE').textContent = ''; $('dipClose').innerHTML = closureHtml(); return; } var un = S.rows.length - (S.exported || 0); $('unsavedE').textContent = un > 0 ? un + ' entries not downloaded yet' : ''; var ready = S.rows.length && R.rows.some(function (o) { return o.hi !== null; });
   if (!S.rows.length) { $('chn').textContent = 'TBM'; $('chsub').textContent = 'add the benchmark first'; $('pts').innerHTML = ''; $('done').innerHTML = ''; return; }
   if (!S.setup.start) { $('chn').textContent = '-'; $('chsub').textContent = 'set the start chainage in SETUP'; $('pts').innerHTML = ''; return; }
   var ni = nextInfo(); $('chn').textContent = fmtCh(ni.m); $('chsub').textContent = ni.pos === 1 ? 'new chainage' : 'continuing, from ' + OFFS[ni.pos - 1];
@@ -758,20 +762,53 @@ function shareXlsx() { readSetup(); var data = buildExcel(), name = stamp() + '_
 /* ================= DIPPINGS: peg markings and design dipping targets ================= */
 var DIPSRC = 'rd';
 function curHi() { recalc(); var h = null, lp = 0; R.rows.forEach(function (o) { if (o.hi !== null) h = o.hi; if (o.loop) lp = o.loop; }); return { hi: h, loop: lp }; }
-function pegStat(g) { var L = null; R.loops.forEach(function (x) { if (x.loop === g.loop) L = x; }); if (!L) return { s: 'unchecked' }; return { s: L.result === 'OUTSIDE' ? 'failed' : 'ok', e: L.e, tol: L.tol }; }
+function dipLoops() {   // one summary per levelling run; distance for k*sqrt(km) comes from the pegs (a dippings job has no chainage readings)
+  recalc(); var s = S.setup, L = {}, order = [];
+  R.rows.forEach(function (o) { if (!o.loop) return; var l = L[o.loop]; if (!l) { l = L[o.loop] = { loop: o.loop, open: null, name: '', sbs: 0, sfs: 0, e: 0, checks: [], pegs: 0, lo: null, hi2: null }; order.push(l); }
+    if (num(o.bs) && num(o.tbm)) { l.open = o.tbm; l.name = o.remarks || ''; }
+    if (num(o.bs)) l.sbs += o.bs; if (num(o.fs)) l.sfs += o.fs;
+    if (o.miss !== null) { l.checks.push({ calc: o.rlFs, known: o.tbmChecked, miss: o.miss }); l.e += o.miss; } });
+  S.pg.forEach(function (g) { var l = L[g.loop]; if (!l) return; l.pegs++; l.lo = l.lo === null ? g.m : Math.min(l.lo, g.m); l.hi2 = l.hi2 === null ? g.m : Math.max(l.hi2, g.m); });
+  order.forEach(function (l) { var span = l.pegs ? (l.hi2 - l.lo + Math.abs(s.interval || 20)) : 0; l.km = Math.max(0.05, span / 1000);
+    l.tol = s.tolK ? Math.round(s.tolK * Math.sqrt(l.km) * 10) / 10 : s.tbmTol; l.state = !l.checks.length ? 'none' : (Math.abs(l.e) <= l.tol ? 'ok' : 'fail'); });
+  return order;
+}
+function pegStat(g) { var l = null; dipLoops().forEach(function (x) { if (x.loop === g.loop) l = x; }); if (!l || l.state === 'none') return { s: 'unchecked' }; return { s: l.state === 'fail' ? 'failed' : 'ok', e: l.e, tol: l.tol }; }
+function closureHtml() {
+  var DL = dipLoops(), s = S.setup; if (!DL.length) return '<div class="hint">No levelling run yet. Add the TBM first.</div>';
+  var h = DL.map(function (l) {
+    var bg = l.state === 'ok' ? 'var(--tg)' : l.state === 'fail' ? 'var(--th)' : 'var(--panel)';
+    var t = '<b>Run ' + l.loop + '</b> \u00b7 opening TBM ' + (l.name ? l.name + ' ' : '') + l.open + ' mm \u00b7 BS total ' + l.sbs + ' \u00b7 FS total ' + l.sfs + ' \u00b7 ' + l.pegs + ' chainage' + (l.pegs === 1 ? '' : 's') + ' pegged';
+    if (l.state === 'none') t += '<br><b>No closing check yet.</b> End this run with an FS check on a known TBM.';
+    else { l.checks.forEach(function (c) { t += '<br>Calculated closing RL ' + Math.round(c.calc) + ' \u00b7 known ' + c.known + ' \u00b7 misclosure <b>' + sg(c.miss) + ' mm</b>'; });
+      t += '<br>Tolerance \u00b1' + l.tol + ' mm' + (s.tolK ? ' (k\u00d7\u221akm, ' + l.km.toFixed(2) + ' km)' : '') + ': <b>' + (l.state === 'ok' ? 'WITHIN' : 'OUTSIDE') + '</b>' + (l.state === 'fail' ? '. Pegs in this run are NOT approved.' : ''); }
+    return '<div style="border:1px solid var(--line);background:' + bg + ';padding:8px 10px;margin:8px 0;font-size:13px">' + t + '</div>'; }).join('');
+  var n = dipNotes(); if (n.length) h += '<div class="hint" style="margin:6px 0">' + n.slice(0, 8).map(function (x) { return '\u26a0 ' + x; }).join('<br>') + (n.length > 8 ? '<br>and ' + (n.length - 8) + ' more' : '') + '</div>';
+  return h;
+}
+function dipNotes() {   // things worth checking against the book
+  var out = [], prev = null;
+  S.pg.forEach(function (g) { var d = dipAt(S.stations, g.m, S.setup.offsetMm);
+    if (!d) { out.push(fmtCh(g.m) + ': no design at this chainage'); prev = null; return; }
+    var x = dipCalc(d.cl, d.l3, d.r3, g.L, g.R);
+    if (prev && Math.abs(x.dl - prev.dl) >= S.setup.jumpTol) out.push(fmtCh(g.m) + ': left peg changed ' + Math.round(Math.abs(x.dl - prev.dl)) + ' mm from ' + fmtCh(prev.m) + '; check the reading');
+    if (prev && Math.abs(x.dr - prev.dr) >= S.setup.jumpTol) out.push(fmtCh(g.m) + ': right peg changed ' + Math.round(Math.abs(x.dr - prev.dr)) + ' mm from ' + fmtCh(prev.m) + '; check the reading');
+    prev = { m: g.m, dl: x.dl, dr: x.dr }; });
+  return out;
+}
 function nextPegCh() { var l = S.pg[S.pg.length - 1], st = parseStation(S.setup.start); return l ? l.m + (S.setup.interval || 20) : (st === null ? 0 : st); }
-function howTo(side, mk) { return mk > 0 ? 'Place the ruler on the ' + side + ' peg and measure ' + mk + ' cm UP from the peg top. Building line ABOVE the peg top.' : mk < 0 ? 'Place the ruler on the ' + side + ' peg and measure ' + (-mk) + ' cm DOWN from the peg top. Building line BELOW the peg top.' : 'Building line at the peg top.'; }
 function pegCard(g, i) {
-  var d = dipAt(S.stations, g.m, S.setup.offsetMm), st = pegStat(g), del = '<button class="link no-print" data-del="' + i + '">Delete</button>', hd = del + '<b>' + fmtCh(g.m) + '</b>' + (d && d.ip ? ' <span class="hint">design interpolated</span>' : '');
-  if (!d) return '<div class="pegc">' + hd + '<div class="bad" style="margin-top:6px">NO DESIGN at this chainage. Check the design range in SETUP.</div></div>';
+  var d = dipAt(S.stations, g.m, S.setup.offsetMm), st = pegStat(g), del = '<button class="link no-print" data-del="' + i + '">Delete</button>', hd = del + '<b>' + fmtCh(g.m) + '</b>' + (d ? ' <span class="hint">ref RL ' + r3d(d.ref) + (d.ip ? ' \u00b7 interpolated' : '') + '</span>' : '');
+  if (!d) return '<div class="pegc">' + hd + '<div class="bad">NO DESIGN here. Check the design range in SETUP.</div></div>';
+  if (st.s === 'failed') return '<div class="pegc">' + hd + '<div class="bad"><b>BLOCKED:</b> run failed closure (' + sg(Math.round(st.e)) + ' mm, \u00b1' + st.tol + '). Not approved.</div></div>';
   var x = dipCalc(d.cl, d.l3, d.r3, g.L, g.R);
-  if (st.s === 'failed') return '<div class="pegc">' + hd + '<div class="bad" style="margin-top:6px"><b>BLOCKED.</b> This levelling run failed its closure check (' + sg(Math.round(st.e)) + ' mm, tolerance \u00b1' + st.tol + '). The peg levels are not approved, so no marking is shown. Check the book or re-level.</div></div>';
-  var side = function (n, mk, rl, df) { return '<div class="pegb ' + (mk > 0 ? 'up' : mk < 0 ? 'dn' : 'zr') + '"><div class="hint">' + n + ' PEG \u00b7 RL ' + Math.round(rl) + '</div><div class="mk">' + n + ': ' + markStr(mk) + '</div><div class="ins">' + howTo(n.toLowerCase(), mk) + '</div><div class="hint">exact ' + sg(r3d(df / 10)) + ' cm</div></div>'; };
-  return '<div class="pegc">' + hd + ' <span class="hint">reference RL ' + r3d(x.ref) + '</span>' + (st.s === 'unchecked' ? '<div class="bad hint">Closure not checked yet: end this run with an FS check on a known TBM.</div>' : '') + '<div class="pegg">' + side('LEFT', x.ml, g.L, x.dl) + side('RIGHT', x.mr, g.R, x.dr) + '</div></div>';
+  var side = function (n, mk, rl, df) { var ex = r3d(df / 10); return '<div class="pegb ' + (mk > 0 ? 'up' : mk < 0 ? 'dn' : 'zr') + '"><div class="hint">' + n + ' PEG \u00b7 RL ' + Math.round(rl) + '</div><div class="mk">' + markStr(mk) + (ex !== mk ? ' <span class="hint">(' + sg(ex) + ')</span>' : '') + '</div></div>'; };
+  return '<div class="pegc">' + hd + (st.s === 'unchecked' ? '<div class="bad hint">\u26a0 closure not checked yet</div>' : '') + '<div class="pegg">' + side('LEFT', x.ml, g.L, x.dl) + side('RIGHT', x.mr, g.R, x.dr) + '</div></div>';
 }
 function renderDip() {
   recalc(); var s = S.setup, h = curHi();
   $('dipHi').innerHTML = h.hi === null ? 'No instrument height yet. Go to LEVELS and add the TBM first.' : 'Instrument height (HI): <b>' + Math.round(h.hi) + ' mm</b>';
+  $('dipClose2').innerHTML = closureHtml();
   if (!$('dChn').value) $('dChn').value = fmtCh(nextPegCh());
   $('dRd').className = DIPSRC === 'rd' ? 'on' : ''; $('dRl').className = DIPSRC === 'rl' ? 'on' : ''; dipPrev();
   $('dipCards').innerHTML = S.pg.length ? S.pg.map(pegCard).join('') : '<div class="hint">No pegs entered yet.</div>';
@@ -800,28 +837,30 @@ function addPeg() {
 }
 function dipExcel() {
   recalc(); var s = S.setup, BAND = 'EAF2FB', cell = function (bg) { return function (v, e) { var o = { v: v, fill: bg, border: true, al: 'center' }; for (var k in e) o[k] = e[k]; return o; }; };
-  var r1 = [{ cells: ['Chainage', 'Reference RL (mm)', 'Left peg RL (mm)', 'Left difference (mm)', 'LEFT MARK (cm)', 'Right peg RL (mm)', 'Right difference (mm)', 'RIGHT MARK (cm)', 'Closure status'].map(H), height: 44 }];
+  var r1 = [[{ v: 'PEG MARKINGS: ' + (s.title || '') + ' | layer ' + (s.layer || 'BSG') + ' (+' + s.offsetMm + ' mm on BSG design)', bold: true, size: 12 }], [{ v: '+ number: ruler on top of the peg, measure that many cm UP (building line ABOVE the peg top).', color: '404040' }], [{ v: '- number: measure that many cm DOWN from the peg top (building line BELOW the peg top).  0: building line at the peg top.', color: '404040' }], [{ v: 'Reference RL = centre design RL + 300 mm. Mark = (reference RL - peg RL) in cm, rounded. Surveyed RLs only.', color: '404040' }], [], { cells: ['Chainage', 'Reference RL (mm)', 'Left peg RL (mm)', 'Left difference (mm)', 'LEFT MARK (cm)', 'Right peg RL (mm)', 'Right difference (mm)', 'RIGHT MARK (cm)', 'Closure status'].map(H), height: 44 }];
   S.pg.forEach(function (g, i) { var c = cell(i % 2 ? BAND : null), d = dipAt(S.stations, g.m, s.offsetMm), st = pegStat(g);
     if (!d) { r1.push([c(fmtCh(g.m), { bold: true }), c('NO DESIGN', { bold: true, fill: 'FF9999' })]); return; }
     var x = dipCalc(d.cl, d.l3, d.r3, g.L, g.R), mk = function (m) { return c(markStr(m), { bold: true, size: 12, fill: m > 0 ? 'DDEBF7' : m < 0 ? 'FFC7CE' : 'C6E0B4' }); };
     if (st.s === 'failed') { r1.push([c(fmtCh(g.m), { bold: true }), c(x.ref, { nf: '0.0' }), c(g.L, { nf: '0' }), c(null), c('BLOCKED', { bold: true, fill: 'FF9999' }), c(g.R, { nf: '0' }), c(null), c('BLOCKED', { bold: true, fill: 'FF9999' }), c('FAILED closure ' + sg(Math.round(st.e)) + ' mm', { fill: 'FF9999' })]); return; }
     r1.push([c(fmtCh(g.m), { bold: true }), c(x.ref, { nf: '0.0' }), c(g.L, { nf: '0' }), c(x.dl, { nf: '+0.0;-0.0;0' }), mk(x.ml), c(g.R, { nf: '0' }), c(x.dr, { nf: '+0.0;-0.0;0' }), mk(x.mr), c(st.s === 'ok' ? 'closure OK' : 'closure NOT CHECKED', { fill: st.s === 'ok' ? 'C6E0B4' : 'FFEB84' })]); });
-  var sh1 = { name: 'PEG MARKINGS', widths: [11, 14, 14, 14, 13, 14, 14, 13, 24], rows: r1, freeze: [1, 1], landscape: true };
-  var r2 = [{ cells: ['Chainage', 'Centre design RL (mm)', '3L design RL (mm)', '3R design RL (mm)', 'Left target (mm)', 'LEFT 4.5L (cm)', 'CENTRE (cm)', 'Right target (mm)', 'RIGHT 4.5R (cm)'].map(H), height: 44 }];
+  var sh1 = { name: 'PEG MARKINGS', widths: [11, 14, 14, 14, 13, 14, 14, 13, 24], rows: r1, landscape: true };
+  var r2 = [[{ v: 'DIPPING TARGETS (cm): tape reading from the building line down to the surface. Centre is always 30 cm. Design only; not a cut or fill instruction.', bold: true }], [{ v: 'Target (mm) = 300 + (centre design RL - 3L or 3R design RL), rounded to the nearest cm.', color: '404040' }], [], { cells: ['Chainage', 'Centre design RL (mm)', '3L design RL (mm)', '3R design RL (mm)', 'Left target (mm)', 'LEFT 4.5L (cm)', 'CENTRE (cm)', 'Right target (mm)', 'RIGHT 4.5R (cm)'].map(H), height: 44 }];
   var a = parseStation($('dFrom') ? $('dFrom').value : ''), z = parseStation($('dTo') ? $('dTo').value : ''), st = S.stations; if (a === null && st.length) a = st[0].m; if (z === null && st.length) z = st[st.length - 1].m;
   var n = 0, iv = Math.abs(s.interval) || 20; if (a !== null && z !== null) for (var m = a; m <= z && n < 1000; m += iv, n++) { var c = cell(n % 2 ? BAND : null), d = dipAt(st, m, s.offsetMm);
     r2.push(d ? [c(fmtCh(m), { bold: true }), c(d.cl, { nf: '0.0' }), c(d.l3, { nf: '0.0' }), c(d.r3, { nf: '0.0' }), c(d.tl, { nf: '0.0' }), c(d.tlc, { nf: '0', bold: true }), c(30, { nf: '0', bold: true }), c(d.tr, { nf: '0.0' }), c(d.trc, { nf: '0', bold: true })] : [c(fmtCh(m), { bold: true }), c('NO DESIGN', { fill: 'FF9999' })]); }
-  var sh2 = { name: 'DIPPING TARGETS', widths: [11, 16, 15, 15, 14, 13, 12, 14, 13], rows: r2, freeze: [1, 1], landscape: true };
+  var sh2 = { name: 'DIPPING TARGETS', widths: [11, 16, 15, 15, 14, 13, 12, 14, 13], rows: r2, landscape: true };
   var r3 = [{ cells: ['Chainage / point', 'BS', 'IS', 'FS', 'CP', 'HI (mm)', 'RL (mm)', 'Remarks', 'Misclosure (mm)'].map(H), height: 34 }], BG = 'EDEDED';
   var pegRows = function (k) { S.pg.filter(function (g) { return g.n === k; }).forEach(function (g) { ['L', 'R'].forEach(function (sd) { var c = cell(null), rd = g.src === 'rd'; r3.push([c(fmtCh(g.m) + ' ' + (sd === 'L' ? 'LEFT PEG' : 'RIGHT PEG'), { bold: true }), c(null), c(rd ? (sd === 'L' ? g.Lin : g.Rin) : null, { nf: '0' }), c(null), c(null), c(null), c(sd === 'L' ? g.L : g.R, { nf: '0' }), c(rd ? '' : 'RL typed'), c(null)]); }); }); };
   for (var k = 0; k <= R.rows.length; k++) { pegRows(k); if (k === R.rows.length) break; var o = R.rows[k], c = cell(BG), mis = o.miss === null ? null : o.miss, rl = num(o.tbm) ? o.tbm : (num(o.rlFs) ? o.rlFs : null);
     r3.push([c(null), c(o.bs, { nf: '0' }), c(null), c(o.fs, { nf: '0' }), c(num(o.bs) && num(o.fs) ? 'CP' : null), c(o.hi, { nf: '0' }), c(rl, { nf: '0' }), c(o.remarks, { al: 'left' }), c(mis, { nf: '+0;-0;0', bold: true })]); }
   var sh3 = { name: 'FIELD BOOK', widths: [24, 9, 9, 9, 7, 11, 12, 22, 14], rows: r3, freeze: [1, 1], landscape: true };
-  var r4 = [{ cells: ['Loop', 'Misclosure (mm)', 'Set-ups', 'Chainages', 'Distance (km)', 'Tolerance (mm)', 'Result'].map(H), height: 34 }];
-  R.loops.forEach(function (L) { var bad = L.result === 'OUTSIDE', c = cell(null); r4.push([c(L.loop), c(L.e, { nf: '+0;-0;0' }), c(L.n), c(L.chainages), c(Math.round(L.km * 100) / 100, { nf: '0.00' }), c(L.tol, { nf: '0.0' }), c(L.result, { bold: true, fill: bad ? 'FF9999' : 'C6E0B4' })]); });
+  var r4 = [{ cells: ['Run', 'Opening TBM', 'Opening RL (mm)', 'BS total', 'FS total', 'Calculated closing RL', 'Known closing RL', 'Misclosure (mm)', 'Tolerance (mm)', 'Distance (km)', 'Pegged chainages', 'Result'].map(H), height: 44 }];
+  dipLoops().forEach(function (l) { var c = cell(null), ch = l.checks[l.checks.length - 1];
+    r4.push([c(l.loop), c(l.name || ''), c(l.open, { nf: '0' }), c(l.sbs, { nf: '0' }), c(l.sfs, { nf: '0' }), c(ch ? ch.calc : null, { nf: '0' }), c(ch ? ch.known : null, { nf: '0' }), c(ch ? l.e : null, { nf: '+0;-0;0', bold: true }), c(l.tol, { nf: '0.0' }), c(Math.round(l.km * 100) / 100, { nf: '0.00' }), c(l.pegs), c(l.state === 'none' ? 'NO CLOSING CHECK' : l.state === 'ok' ? 'WITHIN' : 'OUTSIDE', { bold: true, fill: l.state === 'ok' ? 'C6E0B4' : l.state === 'fail' ? 'FF9999' : 'FFEB84' })]); });
+  dipNotes().forEach(function (n, i) { if (!i) { r4.push([]); r4.push([{ v: 'Checks to review', bold: true }]); } r4.push([{ v: n, color: 'C00000' }]); });
   r4.push([]); r4.push([{ v: 'Peg markings are only approved for runs that closed within tolerance. Surveyed RLs are used; no closure adjustment is applied to pegs.', italic: true, color: '595959' }]);
   r4.push([]); r4.push([{ v: (s.title || 'DIPPINGS') + ' | layer ' + (s.layer || 'BSG') + ' | added to BSG design ' + s.offsetMm + ' mm | ' + (s.date || '') + ' ' + (s.leveller || ''), color: '595959' }]);
-  return xlsxBuild([sh1, sh2, sh3, { name: 'CLOSURE', widths: [10, 14, 10, 14, 14, 14, 14], rows: r4, landscape: true }]);
+  return xlsxBuild([sh1, sh2, sh3, { name: 'CLOSURE', widths: [7, 14, 14, 10, 10, 16, 14, 14, 12, 12, 12, 20], rows: r4, landscape: true }]);
 }
 var XT = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
 function shareData(data, name) { var file; try { file = new File([data], name, { type: XT }); } catch (e) { dl(name, data, XT); marked(); return; }
