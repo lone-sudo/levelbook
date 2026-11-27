@@ -148,9 +148,10 @@ body[data-m=lv] nav [data-t=dip],body[data-m=dp] nav [data-t=res]{display:none}
  <button class="btn" id="dAdd">Add pegs</button><div id="dMsg" class="hint"></div>
  <h2>2 · Peg markings</h2><div id="dipCards"></div>
  <h2>3 · Dipping targets (cm)</h2>
+ <div class="seg2" style="margin:0 0 8px"><button id="tTape" class="on">Tape (3 positions)</button><button id="tDev">Device (5 positions)</button></div>
  <div class="grid"><div><label>From chainage</label><input id="dFrom"></div><div><label>To chainage</label><input id="dTo"></div></div>
  <div style="overflow-x:auto;margin-top:8px"><table id="dipTargets"></table></div>
- <div class="hint">Target = 300 mm + (centre design RL minus 3L or 3R design RL), rounded to the nearest cm. The centre is always 30. Grey = exact value. * = design interpolated. These are design targets only: this app gives no cut or fill instructions.</div>
+ <div class="hint">Tape: 300 mm + (centre design RL minus 3L or 3R design RL), the manual shortcut. Device: the true target at each of the five positions = reference RL minus the design level there (centre always 30). Rounded to the nearest cm; grey = exact. * = interpolated. Design targets only: no cut or fill instructions.</div>
  <button class="btn ghost no-print" id="dPrint">Print / Save as PDF</button>
 </section>
 
@@ -426,7 +427,13 @@ function dipAt(stations, m, offMm) {          // design levels at chainage m (of
   var mm = function (v) { return Math.round(v * 1e6) / 1e3; };
   var o = dipCalc(mm(c.level), mm(a.level), mm(b.level)); o.ip = c.kind === 'interpolated'; return o;
 }
-if (false) module.exports = { dipCalc: dipCalc, dipAt: dipAt, rha: rha, markStr: markStr, parseDesignRows: parseDesignRows, parseStation: parseStation, fmtCh: fmtCh, parseDesign: parseDesign, designAt: designAt, calc: calc, flags: flags, volumes: volumes, toCSV: toCSV, posArea: posArea, notes: notes, closureCalc: closureCalc, groupChainages: groupChainages };
+
+function dipFive(stations, m, offMm) {   // true targets at all five positions for a level laser line at the reference RL (CL design + 300)
+  var lv = [], i; for (i = 1; i <= 5; i++) { var d = designAt(stations, m, i, offMm); if (d.level === null) return null; lv.push(Math.round(d.level * 1e6) / 1e3); }
+  var cl = lv[2], o = { ref: r3d(cl + 300), lv: lv, t: lv.map(function (v) { return r3d(cl + 300 - v); }) };
+  o.c = o.t.map(function (v) { return rha(v / 10); }); return o;
+}
+if (false) module.exports = { dipFive: dipFive, dipCalc: dipCalc, dipAt: dipAt, rha: rha, markStr: markStr, parseDesignRows: parseDesignRows, parseStation: parseStation, fmtCh: fmtCh, parseDesign: parseDesign, designAt: designAt, calc: calc, flags: flags, volumes: volumes, toCSV: toCSV, posArea: posArea, notes: notes, closureCalc: closureCalc, groupChainages: groupChainages };
 
 /* Minimal .xlsx writer (no libraries): zip with stored files + SpreadsheetML. */
 var CRC_T = null;
@@ -760,7 +767,7 @@ function shareXlsx() { readSetup(); var data = buildExcel(), name = stamp() + '_
   if (navigator.canShare && navigator.canShare({ files: [file] })) navigator.share({ files: [file], title: name }).then(marked).catch(function () {}); else { dl(name, data, type); marked(); } }
 
 /* ================= DIPPINGS: peg markings and design dipping targets ================= */
-var DIPSRC = 'rd';
+var DIPSRC = 'rd', DIPT = 'tape';
 function curHi() { recalc(); var h = null, lp = 0; R.rows.forEach(function (o) { if (o.hi !== null) h = o.hi; if (o.loop) lp = o.loop; }); return { hi: h, loop: lp }; }
 function dipLoops() {   // one summary per levelling run; distance for k*sqrt(km) comes from the pegs (a dippings job has no chainage readings)
   recalc(); var s = S.setup, L = {}, order = [];
@@ -814,8 +821,11 @@ function renderDip() {
   $('dipCards').innerHTML = S.pg.length ? S.pg.map(pegCard).join('') : '<div class="hint">No pegs entered yet.</div>';
   var st = S.stations, a = parseStation($('dFrom').value), z = parseStation($('dTo').value);
   if (a === null) { a = st.length ? st[0].m : null; if (a !== null) $('dFrom').value = fmtCh(a); } if (z === null) { z = st.length ? st[st.length - 1].m : null; if (z !== null) $('dTo').value = fmtCh(z); }
-  var t = '<tr><th>Ch</th><th>4.5L</th><th>Centre</th><th>4.5R</th></tr>', n = 0, iv = Math.abs(s.interval) || 20;
-  if (a !== null && z !== null) for (var m = a; m <= z && n < 300; m += iv, n++) { var d = dipAt(st, m, s.offsetMm);
+  $('tTape').className = DIPT === 'tape' ? 'on' : ''; $('tDev').className = DIPT === 'dev' ? 'on' : '';
+  var dev = DIPT === 'dev', t = dev ? '<tr><th>Ch</th><th>4.5L</th><th>3L</th><th>CL</th><th>3R</th><th>4.5R</th></tr>' : '<tr><th>Ch</th><th>4.5L</th><th>Centre</th><th>4.5R</th></tr>', n = 0, iv = Math.abs(s.interval) || 20;
+  if (a !== null && z !== null) for (var m = a; m <= z && n < 300; m += iv, n++) {
+    if (dev) { var f = dipFive(st, m, s.offsetMm); t += f ? '<tr><td>' + fmtCh(m) + '</td>' + f.c.map(function (v, k) { return '<td>' + v + '<br><span class="hint">' + r3d(f.t[k] / 10) + '</span></td>'; }).join('') + '</tr>' : '<tr><td>' + fmtCh(m) + '</td><td colspan="5" class="bad">NO DESIGN</td></tr>'; continue; }
+    var d = dipAt(st, m, s.offsetMm);
     t += d ? '<tr><td>' + fmtCh(m) + (d.ip ? '*' : '') + '</td><td>' + d.tlc + '<br><span class="hint">' + r3d(d.tl / 10) + '</span></td><td>30</td><td>' + d.trc + '<br><span class="hint">' + r3d(d.tr / 10) + '</span></td></tr>' : '<tr><td>' + fmtCh(m) + '</td><td colspan="3" class="bad">NO DESIGN</td></tr>'; }
   $('dipTargets').innerHTML = n ? t : '<tr><td class="hint">Load the design in SETUP first.</td></tr>';
 }
@@ -849,6 +859,10 @@ function dipExcel() {
   var n = 0, iv = Math.abs(s.interval) || 20; if (a !== null && z !== null) for (var m = a; m <= z && n < 1000; m += iv, n++) { var c = cell(n % 2 ? BAND : null), d = dipAt(st, m, s.offsetMm);
     r2.push(d ? [c(fmtCh(m), { bold: true }), c(d.cl, { nf: '0.0' }), c(d.l3, { nf: '0.0' }), c(d.r3, { nf: '0.0' }), c(d.tl, { nf: '0.0' }), c(d.tlc, { nf: '0', bold: true }), c(30, { nf: '0', bold: true }), c(d.tr, { nf: '0.0' }), c(d.trc, { nf: '0', bold: true })] : [c(fmtCh(m), { bold: true }), c('NO DESIGN', { fill: 'FF9999' })]); }
   var sh2 = { name: 'DIPPING TARGETS', widths: [11, 16, 15, 15, 14, 13, 12, 14, 13], rows: r2, landscape: true };
+  var r2b = [[{ v: 'DEVICE TARGETS: true dip from the laser line (reference RL) down to the design surface at each of the five positions.', bold: true }], [{ v: 'Target (mm) = reference RL - design level at that position (centre = 300). No tape shortcut. Design only; not a cut or fill instruction.', color: '404040' }], [], { cells: ['Chainage', 'Reference RL (mm)', '4.5L (mm)', '3L (mm)', 'CL (mm)', '3R (mm)', '4.5R (mm)', '4.5L (cm)', '3L (cm)', 'CL (cm)', '3R (cm)', '4.5R (cm)'].map(H), height: 44 }], n2 = 0;
+  if (a !== null && z !== null) for (var m2 = a; m2 <= z && n2 < 1000; m2 += iv, n2++) { var c2 = cell(n2 % 2 ? BAND : null), f = dipFive(st, m2, s.offsetMm);
+    r2b.push(f ? [c2(fmtCh(m2), { bold: true }), c2(f.ref, { nf: '0.0' })].concat(f.t.map(function (v) { return c2(v, { nf: '0.0' }); }), f.c.map(function (v) { return c2(v, { nf: '0', bold: true }); })) : [c2(fmtCh(m2), { bold: true }), c2('NO DESIGN', { fill: 'FF9999' })]); }
+  var sh2b = { name: 'DEVICE TARGETS', widths: [11, 16, 11, 11, 11, 11, 11, 11, 11, 11, 11, 11], rows: r2b, landscape: true };
   var r3 = [{ cells: ['Chainage / point', 'BS', 'IS', 'FS', 'CP', 'HI (mm)', 'RL (mm)', 'Remarks', 'Misclosure (mm)'].map(H), height: 34 }], BG = 'EDEDED';
   var pegRows = function (k) { S.pg.filter(function (g) { return g.n === k; }).forEach(function (g) { ['L', 'R'].forEach(function (sd) { var c = cell(null), rd = g.src === 'rd'; r3.push([c(fmtCh(g.m) + ' ' + (sd === 'L' ? 'LEFT PEG' : 'RIGHT PEG'), { bold: true }), c(null), c(rd ? (sd === 'L' ? g.Lin : g.Rin) : null, { nf: '0' }), c(null), c(null), c(null), c(sd === 'L' ? g.L : g.R, { nf: '0' }), c(rd ? '' : 'RL typed'), c(null)]); }); }); };
   for (var k = 0; k <= R.rows.length; k++) { pegRows(k); if (k === R.rows.length) break; var o = R.rows[k], c = cell(BG), mis = o.miss === null ? null : o.miss, rl = num(o.tbm) ? o.tbm : (num(o.rlFs) ? o.rlFs : null);
@@ -860,7 +874,7 @@ function dipExcel() {
   dipNotes().forEach(function (n, i) { if (!i) { r4.push([]); r4.push([{ v: 'Checks to review', bold: true }]); } r4.push([{ v: n, color: 'C00000' }]); });
   r4.push([]); r4.push([{ v: 'Peg markings are only approved for runs that closed within tolerance. Surveyed RLs are used; no closure adjustment is applied to pegs.', italic: true, color: '595959' }]);
   r4.push([]); r4.push([{ v: (s.title || 'DIPPINGS') + ' | layer ' + (s.layer || 'BSG') + ' | added to BSG design ' + s.offsetMm + ' mm | ' + (s.date || '') + ' ' + (s.leveller || ''), color: '595959' }]);
-  return xlsxBuild([sh1, sh2, sh3, { name: 'CLOSURE', widths: [7, 14, 14, 10, 10, 16, 14, 14, 12, 12, 12, 20], rows: r4, landscape: true }]);
+  return xlsxBuild([sh1, sh2, sh2b, sh3, { name: 'CLOSURE', widths: [7, 14, 14, 10, 10, 16, 14, 14, 12, 12, 12, 20], rows: r4, landscape: true }]);
 }
 var XT = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
 function shareData(data, name) { var file; try { file = new File([data], name, { type: XT }); } catch (e) { dl(name, data, XT); marked(); return; }
@@ -889,6 +903,7 @@ function init() {
   document.querySelectorAll('#layerSeg button').forEach(function (b) { b.onclick = function () { $('layer').value = b.getAttribute('data-lay'); $('offsetMm').value = b.getAttribute('data-off'); readSetup(); layerSeg(); }; });
   $('offsetMm').oninput = layerSeg; layerSeg();
   $('dAdd').onclick = addPeg; ['dChn', 'dL', 'dR'].forEach(function (i) { $(i).oninput = dipPrev; }); $('dFrom').onchange = renderDip; $('dTo').onchange = renderDip;
+  $('tTape').onclick = function () { DIPT = 'tape'; renderDip(); }; $('tDev').onclick = function () { DIPT = 'dev'; renderDip(); };
   $('dRd').onclick = function () { DIPSRC = 'rd'; renderDip(); }; $('dRl').onclick = function () { DIPSRC = 'rl'; renderDip(); };
   $('dipCards').onclick = function (e) { var b = e.target.closest('[data-del]'); if (!b) return; if (confirm('Delete these pegs?')) { S.pg.splice(+b.getAttribute('data-del'), 1); save(); renderDip(); } };
   $('dPrint').onclick = function () { window.print(); };
