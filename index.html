@@ -78,9 +78,10 @@ body[data-m=lv] nav [data-t=dip],body[data-m=dp] nav [data-t=res]{display:none}
 .pegc .link{float:right}
 @media print{header,nav,.modebar,.no-print,.btn,.how,#fileWarn{display:none!important}body{padding:0}}
 </style></head><body>
-<header><div id="ttl">Level book</div><div><button class="link" id="install" style="display:none;margin-right:14px">Install app</button><button class="link" id="theme">Dark</button></div></header>
+<header><div id="ttl">Level book</div><div><span class="hint" id="ver" style="margin-right:12px"></span><button class="link" id="install" style="display:none;margin-right:14px">Install app</button><button class="link" id="theme">Dark</button></div></header>
 <div class="modebar"><button data-mode="lv">Cut / Fill</button><button data-mode="dp">Dippings</button></div>
 <div id="fileWarn" class="note" style="display:none;margin:0"></div>
+<div id="updBar" class="note" style="display:none;margin:0"><b>A new version is ready.</b> <button class="link" id="updNow">Reload now</button></div>
 
 <section id="s-setup" class="on">
  <details class="how" open><summary>How this works</summary>
@@ -105,6 +106,7 @@ body[data-m=lv] nav [data-t=dip],body[data-m=dp] nav [data-t=res]{display:none}
   <div class="grid"><div><label>Instrument</label><input id="instrument" placeholder="make / serial"></div><div><label>Weather</label><input id="weather"></div></div>
   <label class="chk"><input id="keepOn" type="checkbox" checked> Keep the screen on while entering</label></details>
  <button class="btn" id="toEntry">Start</button>
+ <div id="updBox" class="hint" style="margin-top:18px">App version <b id="ver2"></b>. <button class="link" id="updApp">Update to the newest version</button><br>Needs signal. Your entries are kept.</div>
 </section>
 
 <section id="s-entry">
@@ -767,7 +769,7 @@ function shareXlsx() { readSetup(); var data = buildExcel(), name = stamp() + '_
   if (navigator.canShare && navigator.canShare({ files: [file] })) navigator.share({ files: [file], title: name }).then(marked).catch(function () {}); else { dl(name, data, type); marked(); } }
 
 /* ================= DIPPINGS: peg markings and design dipping targets ================= */
-var DIPSRC = 'rd', DIPT = 'tape';
+var APP_VERSION = 'v5', DIPSRC = 'rd', DIPT = 'tape';
 function curHi() { recalc(); var h = null, lp = 0; R.rows.forEach(function (o) { if (o.hi !== null) h = o.hi; if (o.loop) lp = o.loop; }); return { hi: h, loop: lp }; }
 function dipLoops() {   // one summary per levelling run; distance for k*sqrt(km) comes from the pegs (a dippings job has no chainage readings)
   recalc(); var s = S.setup, L = {}, order = [];
@@ -887,13 +889,25 @@ function layerSeg() { var o = toNum($('offsetMm').value); document.querySelector
 function switchMode(m) { if (m === M) return; readSetup(); M = m; S = ST[m]; save(); setModeUI(); fillSetup(); recalc(); layerSeg();
   show((S.rows.length || S.pg.length) ? (m === 'dp' ? 'dip' : 'entry') : 'setup'); }
 function norm2(o) { return norm(o); }
+function updateApp() {   // clears the saved app files only; readings and settings stay in the browser
+  if (!confirm('Reload the app with the newest version? Your entries are kept. You need signal for this.')) return;
+  var go = function () { location.reload(); }, p = [];
+  if ('serviceWorker' in navigator) p.push(navigator.serviceWorker.getRegistrations().then(function (rs) { return Promise.all(rs.map(function (r) { return r.unregister(); })); }));
+  if (window.caches) p.push(caches.keys().then(function (ks) { return Promise.all(ks.map(function (k) { return caches.delete(k); })); }));
+  Promise.all(p).then(go, go);
+}
 function pwa() {
-  var web = /^https?:$/.test(location.protocol);
-  if (web && 'serviceWorker' in navigator) { try { navigator.serviceWorker.register('sw.js'); } catch (e) {} }
+  var web = /^https?:$/.test(location.protocol), had = !!(navigator.serviceWorker && navigator.serviceWorker.controller);
+  $('ver').textContent = APP_VERSION; $('ver2').textContent = APP_VERSION; if (!web) $('updBox').style.display = 'none';
+  if (web && 'serviceWorker' in navigator) {
+    try { navigator.serviceWorker.register('sw.js').then(function (r) { try { r.update(); } catch (e) {} }); } catch (e) {}
+    navigator.serviceWorker.addEventListener('controllerchange', function () { if (had) $('updBar').style.display = 'block'; });
+  }
   if (web && navigator.storage && navigator.storage.persist) { try { navigator.storage.persist(); } catch (e) {} }
   if (!web) { var fw = $('fileWarn'); fw.style.display = 'block'; fw.innerHTML = '<b>Running from a file.</b> The phone may lose your entries when it closes this page. Download a backup in SAVE often, or use the installed app version.'; }
   window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); window._ip = e; $('install').style.display = ''; });
   $('install').onclick = function () { if (window._ip) window._ip.prompt(); };
+  $('updApp').onclick = updateApp; $('updNow').onclick = function () { location.reload(); };
 }
 var WL = null; function keepOn() { try { if (S.setup.keepOn !== false && navigator.wakeLock) navigator.wakeLock.request('screen').then(function (l) { WL = l; }).catch(function () {}); } catch (e) {} }
 function init() {

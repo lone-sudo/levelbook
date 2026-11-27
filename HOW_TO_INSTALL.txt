@@ -14,3 +14,9 @@ Easiest: GitHub Pages (free).
 
 Updating later: upload the new index.html (and sw.js) to the same repository, replacing the old ones. Open the app once with signal, close it, open it again.
 Your readings stay on the phone. Download a backup from SAVE at every break.
+
+UPDATING (from v5 onwards)
+1. Copy the new files over the ones in your repo folder, then: git add . / git commit -m "update" / git push.
+2. Wait 2 minutes. Open the app with signal. A bar says "A new version is ready": tap Reload now.
+3. Or open SETUP, scroll down, tap "Update to the newest version". Your entries are kept.
+4. The version number shows at the top right of the app. If it does not change, GitHub has not got the new files yet.
