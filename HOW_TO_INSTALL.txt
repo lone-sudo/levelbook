@@ -20,3 +20,9 @@ UPDATING (from v5 onwards)
 2. Wait 2 minutes. Open the app with signal. A bar says "A new version is ready": tap Reload now.
 3. Or open SETUP, scroll down, tap "Update to the newest version". Your entries are kept.
 4. The version number shows at the top right of the app. If it does not change, GitHub has not got the new files yet.
+
+NEW IN v6: SAVE > "Start new section" keeps the design and settings and clears the readings of the job you are in (Cut / Fill or Dippings). It asks for the new start chainage. Download the Excel first. "Undo" brings the readings back once.
+
+ONE-COMMAND UPLOAD: unzip this folder, open PowerShell inside it, and run:
+  powershell -ExecutionPolicy Bypass -File .\update_github.ps1
+It pulls your repository, copies the new files in, commits and pushes. If it says "Nothing to upload", GitHub already has this version.

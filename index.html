@@ -188,6 +188,10 @@ body[data-m=lv] nav [data-t=dip],body[data-m=dp] nav [data-t=res]{display:none}
  <button class="btn ghost" id="shDip">Share Excel</button>
  <div class="hint">One Excel file: PEG MARKINGS (with the signs), DIPPING TARGETS, FIELD BOOK (BS, IS, FS, CP, RL, remarks, pegs), and CLOSURE.</div>
  <div id="unsavedD" class="hint" style="margin-top:8px"></div></div>
+ <h2>Start a new section</h2>
+ <div class="hint">Keeps the design and all settings. Clears the readings of the job you are in (<span class="m-lv">Cut / Fill</span><span class="m-dp">Dippings</span>). Download the Excel first. You can undo it once.</div>
+ <button class="btn ghost" id="newSec">Start new section</button>
+ <button class="link" id="undoSec" style="display:none;margin-top:6px">Undo the last "start new section"</button>
  <h2>Backup (both jobs)</h2>
  <div class="hint">Download a backup at every break. It holds Cut / Fill and Dippings together.</div>
  <button class="btn ghost" id="dlJson" style="margin-top:0">Download backup</button>
@@ -763,13 +767,13 @@ function buildExcel() {
 function dl(name, data, type) { var a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([data], { type: type })); a.download = name; document.body.appendChild(a); a.click(); setTimeout(function () { document.body.removeChild(a); }, 500); }
 function stamp() { return (M === 'dp' ? 'dippings_' : '') + (S.setup.layer || 'levels').replace(/\W+/g, '_') + '_' + localDate(); }
 function marked() { S.exported = S.rows.length + (S.pg || []).length; save(); renderExp(); }
-function renderExp() { var n = S.rows.length + (S.pg || []).length - (S.exported || 0); if ($('unsavedD')) $('unsavedD').textContent = n > 0 ? n + ' entr' + (n === 1 ? 'y' : 'ies') + ' added since the last download.' : ((S.rows.length + (S.pg || []).length) ? 'Everything is downloaded.' : ''); $('unsaved').textContent = n > 0 ? n + ' entr' + (n === 1 ? 'y' : 'ies') + ' added since the last download.' : (S.rows.length ? 'Everything is downloaded.' : ''); }
+function renderExp() { if ($('undoSec')) $('undoSec').style.display = S.undo ? '' : 'none'; var n = S.rows.length + (S.pg || []).length - (S.exported || 0); if ($('unsavedD')) $('unsavedD').textContent = n > 0 ? n + ' entr' + (n === 1 ? 'y' : 'ies') + ' added since the last download.' : ((S.rows.length + (S.pg || []).length) ? 'Everything is downloaded.' : ''); $('unsaved').textContent = n > 0 ? n + ' entr' + (n === 1 ? 'y' : 'ies') + ' added since the last download.' : (S.rows.length ? 'Everything is downloaded.' : ''); }
 function shareXlsx() { readSetup(); var data = buildExcel(), name = stamp() + '_level_book.xlsx', type = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', file;
   try { file = new File([data], name, { type: type }); } catch (e) { dl(name, data, type); marked(); return; }
   if (navigator.canShare && navigator.canShare({ files: [file] })) navigator.share({ files: [file], title: name }).then(marked).catch(function () {}); else { dl(name, data, type); marked(); } }
 
 /* ================= DIPPINGS: peg markings and design dipping targets ================= */
-var APP_VERSION = 'v5', DIPSRC = 'rd', DIPT = 'tape';
+var APP_VERSION = 'v6', DIPSRC = 'rd', DIPT = 'tape';
 function curHi() { recalc(); var h = null, lp = 0; R.rows.forEach(function (o) { if (o.hi !== null) h = o.hi; if (o.loop) lp = o.loop; }); return { hi: h, loop: lp }; }
 function dipLoops() {   // one summary per levelling run; distance for k*sqrt(km) comes from the pegs (a dippings job has no chainage readings)
   recalc(); var s = S.setup, L = {}, order = [];
@@ -889,6 +893,23 @@ function layerSeg() { var o = toNum($('offsetMm').value); document.querySelector
 function switchMode(m) { if (m === M) return; readSetup(); M = m; S = ST[m]; save(); setModeUI(); fillSetup(); recalc(); layerSeg();
   show((S.rows.length || S.pg.length) ? (m === 'dp' ? 'dip' : 'entry') : 'setup'); }
 function norm2(o) { return norm(o); }
+function newSection() {
+  var n = S.rows.length + (S.pg || []).length; if (!n) { alert('Nothing to clear yet.'); return; }
+  var un = n - (S.exported || 0);
+  if (!confirm((un > 0 ? un + ' entr' + (un === 1 ? 'y has' : 'ies have') + ' not been downloaded yet. ' : '') + 'Start a new section? The design and settings stay. The readings are cleared. You can undo this once.')) return;
+  var st = prompt('Start chainage of the new section (for example 3+400). Leave blank to keep ' + (S.setup.start || 'the current one') + '.', ''); if (st === null) return; st = st.trim();
+  if (st && parseStation(st) === null) { alert('That chainage was not understood. Nothing was changed.'); return; }
+  S.undo = { rows: S.rows, pg: S.pg || [], pendingRestart: S.pendingRestart, exported: S.exported || 0, start: S.setup.start };
+  S.rows = []; S.pg = []; S.pendingRestart = ''; S.exported = 0; if (st) S.setup.start = fmtCh(parseStation(st));
+  ['dChn', 'dL', 'dR', 'dFrom', 'dTo'].forEach(function (id) { if ($(id)) $(id).value = ''; });
+  save(); fillSetup(); recalc(); show('entry');
+}
+function undoSection() {
+  if (!S.undo || !confirm('Bring back the readings you cleared?')) return;
+  var u = S.undo; S.rows = u.rows; S.pg = u.pg; S.pendingRestart = u.pendingRestart; S.exported = u.exported; S.setup.start = u.start; S.undo = null;
+  ['dChn', 'dFrom', 'dTo'].forEach(function (id) { if ($(id)) $(id).value = ''; });
+  save(); fillSetup(); recalc(); show('entry');
+}
 function updateApp() {   // clears the saved app files only; readings and settings stay in the browser
   if (!confirm('Reload the app with the newest version? Your entries are kept. You need signal for this.')) return;
   var go = function () { location.reload(); }, p = [];
@@ -907,6 +928,7 @@ function pwa() {
   if (!web) { var fw = $('fileWarn'); fw.style.display = 'block'; fw.innerHTML = '<b>Running from a file.</b> The phone may lose your entries when it closes this page. Download a backup in SAVE often, or use the installed app version.'; }
   window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); window._ip = e; $('install').style.display = ''; });
   $('install').onclick = function () { if (window._ip) window._ip.prompt(); };
+  $('newSec').onclick = newSection; $('undoSec').onclick = undoSection;
   $('updApp').onclick = updateApp; $('updNow').onclick = function () { location.reload(); };
 }
 var WL = null; function keepOn() { try { if (S.setup.keepOn !== false && navigator.wakeLock) navigator.wakeLock.request('screen').then(function (l) { WL = l; }).catch(function () {}); } catch (e) {} }
