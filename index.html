@@ -71,6 +71,9 @@ td{padding:6px 4px;text-align:right;border-bottom:1px solid var(--line)}th:first
 .how{border:1px solid var(--line);background:var(--panel);padding:8px 12px;margin:0 0 14px;font-size:13px}.how summary{cursor:pointer;font-weight:600;color:var(--ink)}.how ol{margin:8px 0 2px 18px;padding:0}.how li{margin:3px 0}
 body[data-m=dp] .m-lv,body[data-m=lv] .m-dp{display:none!important}
 body[data-m=lv] nav [data-t=dip],body[data-m=dp] nav [data-t=res]{display:none}
+body:not([data-m=cv]) .m-cv,body:not([data-m=cv]) nav [data-t=cvl],body:not([data-m=cv]) nav [data-t=cvc],body:not([data-m=cv]) nav [data-t=cvs]{display:none!important}
+body[data-m=cv] .m-lv,body[data-m=cv] .m-dp,body[data-m=cv] nav [data-t=setup],body[data-m=cv] nav [data-t=entry],body[data-m=cv] nav [data-t=dip],body[data-m=cv] nav [data-t=log],body[data-m=cv] nav [data-t=res]{display:none!important}
+.cvt td:first-child{white-space:normal}.cvbig{font:700 20px/1.2 var(--mono)}
 .seg2 button.on{background:var(--ink);color:var(--bg)}
 .pegc{border:1px solid var(--line);margin:10px 0;padding:10px}.pegg{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:6px}
 .pegb{padding:8px;border:1px solid var(--line)}.pegb .mk{font:700 28px/1.15 var(--mono)}
@@ -79,7 +82,7 @@ body[data-m=lv] nav [data-t=dip],body[data-m=dp] nav [data-t=res]{display:none}
 @media print{header,nav,.modebar,.no-print,.btn,.how,#fileWarn{display:none!important}body{padding:0}}
 </style></head><body>
 <header><div id="ttl">Level book</div><div><span class="hint" id="ver" style="margin-right:12px"></span><button class="link" id="install" style="display:none;margin-right:14px">Install app</button><button class="link" id="theme">Dark</button></div></header>
-<div class="modebar"><button data-mode="lv">Cut / Fill</button><button data-mode="dp">Dippings</button></div>
+<div class="modebar"><button data-mode="lv">Cut / Fill</button><button data-mode="dp">Dippings</button><button data-mode="cv">Culverts</button></div>
 <div id="fileWarn" class="note" style="display:none;margin:0"></div>
 <div id="updBar" class="note" style="display:none;margin:0"><b>A new version is ready.</b> <button class="link" id="updNow">Reload now</button></div>
 
@@ -157,6 +160,27 @@ body[data-m=lv] nav [data-t=dip],body[data-m=dp] nav [data-t=res]{display:none}
  <button class="btn ghost no-print" id="dPrint">Print / Save as PDF</button>
 </section>
 
+<section id="s-cvl">
+ <details class="how" open><summary>Instructions (read once)</summary><ol>
+  <li>Add the starting TBM: its RL in metres and the BS in mm. The app works out the HI.</li>
+  <li>If the TBM is far away, add a CP each time you move the instrument: the FS to the CP, then the new BS on the same CP.</li>
+  <li>Every instrument setup gets its own HI. In CULVERT you pick the setup each peg is read from. A staff reading is never carried from one setup to another.</li>
+  <li>BS, IS and FS are typed in mm. RLs are in metres.</li></ol></details>
+ <div class="seg2" id="cvTypes"><button data-cvt="tbm">TBM</button><button data-cvt="cp">CP</button><button data-cvt="is">IS</button><button data-cvt="fs">FS</button></div>
+ <div id="cvFormL"></div><div id="cvMsg" class="hint"></div>
+ <h2>Levelling book</h2><div style="overflow-x:auto"><table id="cvBookTbl"></table></div><div id="cvChecks"></div>
+ <button class="btn ghost" id="cvUndo">Undo last entry</button>
+</section>
+<section id="s-cvc">
+ <details class="how" open><summary>Instructions (read once)</summary><ol>
+  <li>Fill in 1 to 4. Method A uses the road design levels. Method B uses the previous culvert and a gradient. You can fill in both and compare them.</li>
+  <li>Peg 1 is the inlet and Peg 2 is the outlet. Choose the instrument setup (HI) each peg is read from. Set the setups up in LEVELS first.</li>
+  <li>Section 5 shows both methods side by side. Neither is chosen for you. Choose the method for the field sheet at the top of SHEET.</li>
+  <li>Levels (RL, HI) in metres. Staff readings, the 475 and the 850 in mm.</li></ol></details>
+ <div id="cvForm"></div><div id="cvOut"></div>
+</section>
+<section id="s-cvs"><div id="cvSheet"></div></section>
+
 <section id="s-log"><h2>Log <span style="text-transform:none;letter-spacing:0">(tap a row to edit or delete it)</span></h2><div style="overflow-x:auto"><table id="logT"></table></div></section>
 
 <section id="s-res">
@@ -188,8 +212,12 @@ body[data-m=lv] nav [data-t=dip],body[data-m=dp] nav [data-t=res]{display:none}
  <button class="btn ghost" id="shDip">Share Excel</button>
  <div class="hint">One Excel file: PEG MARKINGS (with the signs), DIPPING TARGETS, FIELD BOOK (BS, IS, FS, CP, RL, remarks, pegs), and CLOSURE.</div>
  <div id="unsavedD" class="hint" style="margin-top:8px"></div></div>
+ <div class="m-cv"><h2>Download everything</h2>
+ <button class="btn" id="dlCv" style="margin-top:0">Download Excel</button>
+ <button class="btn ghost" id="shCv">Share Excel</button>
+ <div class="hint">One Excel file: the FIELD SHEET for the chosen method, the COMPARE sheet for both methods, the LEVELLING BOOK and the calculation STEPS.</div></div>
  <h2>Start a new section</h2>
- <div class="hint">Keeps the design and all settings. Clears the readings of the job you are in (<span class="m-lv">Cut / Fill</span><span class="m-dp">Dippings</span>). Download the Excel first. You can undo it once.</div>
+ <div class="hint">Keeps the design and all settings. Clears the readings of the job you are in (<span class="m-lv">Cut / Fill</span><span class="m-dp">Dippings</span><span class="m-cv">Culverts: the levelling book only</span>). Download the Excel first. You can undo it once.</div>
  <button class="btn ghost" id="newSec">Start new section</button>
  <button class="link" id="undoSec" style="display:none;margin-top:6px">Undo the last "start new section"</button>
  <h2>Backup (both jobs)</h2>
@@ -204,7 +232,7 @@ body[data-m=lv] nav [data-t=dip],body[data-m=dp] nav [data-t=res]{display:none}
  <div class="grid"><div><label>BS</label><input id="edBs" type="number" inputmode="numeric"></div><div><label>IS</label><input id="edIs" type="number" inputmode="numeric"></div></div>
  <div class="grid"><div><label>FS</label><input id="edFs" type="number" inputmode="numeric"></div><div><label>TBM RL</label><input id="edTbm" type="number" inputmode="numeric"></div></div>
  <button class="btn" id="edSave">Save changes</button><button class="btn danger" id="edDel">Delete this row</button><button class="btn ghost" id="edCancel">Cancel</button></div>
-<nav><button data-t="setup" class="on">SETUP</button><button data-t="entry">ENTRY</button><button data-t="dip">PEGS</button><button data-t="log">LOG</button><button data-t="res">RESULTS</button><button data-t="exp">SAVE</button></nav>
+<nav><button data-t="setup" class="on">SETUP</button><button data-t="entry">ENTRY</button><button data-t="dip">PEGS</button><button data-t="cvl">LEVELS</button><button data-t="cvc">CULVERT</button><button data-t="cvs">SHEET</button><button data-t="log">LOG</button><button data-t="res">RESULTS</button><button data-t="exp">SAVE</button></nav>
 <script>
 /* Level-book core: mirrors scripts/levelbook.py (no dependencies). */
 var OFFS = ['4.5L', '3L', 'CL', '3R', '4.5R'];
@@ -507,20 +535,164 @@ function xlsxBuild(sheets) {
 }
 if (false) module.exports = { xlsxBuild: xlsxBuild };
 
-var KEYS = { lv: 'levelbook_v1', dp: 'levelbook_dips_v1' }, KEYM = 'levelbook_mode', M = 'lv';
+/* Culvert levels engine. No screen code in here, so it can be tested on its own.
+   Levels and distances are in metres inside. Staff readings, BS, FS, IS and the road/culvert adjustments are TYPED in mm and converted here.
+   Nothing is rounded until it is displayed. */
+
+function cvNum(v) { if (v === null || v === undefined || v === '') return null; if (typeof v === 'number') return isFinite(v) ? v : null; var n = Number(String(v).replace(/,/g, '').trim()); return isFinite(n) ? n : null; }
+function cvCh(v) {   // '0+540' -> 540, '1+020' -> 1020, '540' -> 540
+  if (typeof v === 'number') return isFinite(v) ? v : null;
+  var s = String(v === null || v === undefined ? '' : v).trim(); if (!s) return null;
+  var m = s.match(/^(\d+)\s*\+\s*(\d{1,3}(?:\.\d+)?)$/); if (m) return Number(m[1]) * 1000 + Number(m[2]);
+  return cvNum(s);
+}
+function cvFmtCh(m) { if (m === null || m === undefined) return ''; var k = Math.floor(m / 1000), r = m - k * 1000; var t = (Math.round(r * 1000) / 1000).toString(); var p = t.split('.'); p[0] = ('00' + p[0]).slice(-3); return k + '+' + p.join('.'); }
+function cvF3(x) { return x === null || x === undefined || !isFinite(x) ? '' : (Math.abs(x) < 0.0005 ? 0 : x).toFixed(3); }
+function cvMm(x) { return x === null || x === undefined ? '' : Math.round(x * 1000 * 10) / 10; }   // metres -> mm, one decimal at most (display only)
+
+/* Design RL at a chainage by straight-line interpolation or extrapolation between two known chainages. */
+function cvInterp(ch1, rl1, ch2, rl2, ch) {
+  if ([ch1, rl1, ch2, rl2, ch].some(function (v) { return v === null || v === undefined || !isFinite(v); })) return { error: 'Missing chainage or level.' };
+  if (ch2 === ch1) return { error: 'The two known chainages are the same.' };
+  var lo = Math.min(ch1, ch2), hi = Math.max(ch1, ch2), ex = ch < lo ? 'before' : (ch > hi ? 'after' : null);
+  return { rl: rl1 + ((rl2 - rl1) * (ch - ch1) / (ch2 - ch1)), extrap: ex };
+}
+/* Culvert bottom from the design RL. adj and height are in metres. ref 'bottom' = underside with the bed included (the 850 mm
+   already includes the bed); ref 'internal' = internal invert, which sits one bed thickness above the underside. */
+function cvTarget(designRl, adj, height, ref, bed) { var t = designRl + adj - height; if (ref === 'internal') t += (bed || 0); return t; }
+function cvGradDiff(gradPct, dist) { return (gradPct / 100) * dist; }
+function cvTransfer(prevRl, gradPct, dist, dir) { var d = cvGradDiff(gradPct, dist); return dir === 'up' ? prevRl + d : prevRl - d; }   // 'down' = lower than the previous
+function cvStaff(hi, rl) { return hi - rl; }
+function cvEnds(inletRl, length, gradPct, dir) { var d = cvGradDiff(gradPct, length); return { diff: d, outletRl: dir === 'up' ? inletRl + d : inletRl - d }; }
+
+/* Levelling book. rows: {t:'tbm',name,rl(m),bs(mm)} {t:'cp',name,fs(mm),bs(mm)} {t:'is',name,is(mm)} {t:'fs',name,fs(mm)}.
+   Every instrument setup gets its own HI; a staff reading is only ever used with the HI of its own setup. */
+function cvBook(rows) {
+  var lines = [], setups = [], checks = [], errors = [], hi = null, sid = 0, run = null;
+  var setup = function (name, h, from) { sid++; setups.push({ id: 'S' + sid, hi: h, label: 'S' + sid + ' on ' + (from || ('row ' + sid)) + ', HI ' + cvF3(h) }); return 'S' + sid; };
+  (rows || []).forEach(function (r, i) {
+    var nm = r.name || ('Row ' + (i + 1));
+    if (r.t === 'tbm') {
+      var rl = cvNum(r.rl), bs = cvNum(r.bs); if (rl === null || bs === null) { errors.push(nm + ': type the TBM RL and the BS.'); return; }
+      hi = rl + bs / 1000; var id = setup(nm, hi, nm);
+      run = { first: rl, sbs: bs, sfs: 0, last: null, openBs: bs, name: nm }; checks.push(run);
+      lines.push({ st: nm, bs: bs, hi: hi, rl: rl, rem: 'TBM, setup ' + id, setup: id });
+    } else if (hi === null || !run) { errors.push(nm + ': add a TBM first.'); }
+    else if (r.t === 'cp') {
+      var fs = cvNum(r.fs), bs2 = cvNum(r.bs); if (fs === null || bs2 === null) { errors.push(nm + ': type the FS and the new BS.'); return; }
+      var cp = hi - fs / 1000; lines.push({ st: nm, fs: fs, hi: hi, rl: cp, rem: 'CP, FS from the old setup', setup: 'S' + sid });
+      hi = cp + bs2 / 1000; var id2 = setup(nm, hi, nm);
+      lines.push({ st: nm, bs: bs2, hi: hi, rl: cp, rem: 'new setup ' + id2 + ' on this CP', setup: id2 });
+      run.sbs += bs2; run.sfs += fs; run.last = cp; run.openBs = bs2;
+    } else if (r.t === 'is') {
+      var is = cvNum(r.is); if (is === null) { errors.push(nm + ': type the IS.'); return; }
+      lines.push({ st: nm, is: is, hi: hi, rl: hi - is / 1000, rem: r.rem || '', setup: 'S' + sid });
+    } else if (r.t === 'fs') {
+      var f2 = cvNum(r.fs); if (f2 === null) { errors.push(nm + ': type the FS.'); return; }
+      var rl2 = hi - f2 / 1000; lines.push({ st: nm, fs: f2, hi: hi, rl: rl2, rem: r.rem || 'FS', setup: 'S' + sid });
+      run.sfs += f2; run.last = rl2; run.openBs = 0;
+    }
+  });
+  var out = checks.map(function (k) { if (k.last === null) return { name: k.name, n: false }; var a = (k.sbs - k.openBs) - k.sfs, b = (k.last - k.first) * 1000; return { name: k.name, n: true, sbs: k.sbs - k.openBs, sfs: k.sfs, a: a, b: b, ok: Math.abs(a - b) < 0.5 }; });
+  return { lines: lines, setups: setups, checks: out, errors: errors };
+}
+
+function cvHiOf(sel, man, setups) { if (sel === 'manual') return cvNum(man); for (var i = 0; i < (setups || []).length; i++) if (setups[i].id === sel) return setups[i].hi; return null; }
+
+function cvDefaults() {
+  return { name: '', method: 'A', orient: 'across', length: '', cg: '0', cdir: 'down', ref: 'bottom', bed: '0', adj: '475', height: '850', sl: '0', sr: '0', inRl: '',
+    p1: { ch: '', off: '', hiSel: '', hiMan: '' }, p2: { ch: '', off: '', hiSel: '', hiMan: '' },
+    a: { ch1: '', rl1: '', ch2: '', rl2: '' },
+    b: { prevCh: '', mode: 'rl', prevRl: '', prevStaff: '', prevHiSel: '', prevHiMan: '', dist: '', grad: '', gdir: 'down' }, book: [] };
+}
+
+/* Both methods for the same culvert. c = culvert settings (see cvDefaults), setups = cvBook(...).setups. */
+function cvCompute(c, setups) {
+  var N = cvNum, W = [], res = { A: null, B: null, compare: null, warnings: W, common: {} };
+  var orient = c.orient === 'along' ? 'along' : 'across';
+  var adj = N(c.adj), ht = N(c.height), bed = N(c.bed), len = N(c.length), cg = N(c.cg);
+  adj = adj === null ? null : adj / 1000; ht = ht === null ? null : ht / 1000; bed = (bed === null ? 0 : bed) / 1000;
+  var common = [];
+  if (cg === null) cg = 0; if (cg < 0) common.push('Type the culvert gradient as a positive number and choose the direction.');
+  var fall = (len === null || len < 0) ? null : (c.cdir === 'up' ? 1 : -1) * cvGradDiff(cg, len);   // level change from Peg 1 to Peg 2
+  var hiOf = function (sel, man) { return cvHiOf(sel, man, setups); };
+  var hiTxt = function (sel, man) { var h = hiOf(sel, man); if (h === null) return 'not chosen'; return (sel === 'manual' ? 'typed' : sel) + ', HI ' + cvF3(h); };
+  var P = [c.p1, c.p2], hi = [hiOf(c.p1.hiSel, c.p1.hiMan), hiOf(c.p2.hiSel, c.p2.hiMan)], chn = [cvCh(c.p1.ch), cvCh(c.p2.ch)];
+  if (orient === 'across' && chn[0] !== null && chn[1] !== null && chn[0] !== chn[1]) W.push('Across the road: both pegs are normally at the same chainage. They are different here, so each peg uses its own chainage.');
+  var finish = function (M, label) {
+    M.pegs.forEach(function (p, i) {
+      p.hi = hi[i]; p.hiTxt = hiTxt(P[i].hiSel, P[i].hiMan); p.staff = hi[i] === null ? null : cvStaff(hi[i], p.target);
+      if (p.staff === null) W.push(label + ' Peg ' + (i + 1) + ': choose the instrument setup (HI) to get the staff reading.');
+      else { p.steps.push('Staff reading = HI ' + cvF3(hi[i]) + ' - target ' + cvF3(p.target) + ' = ' + cvF3(p.staff) + ' m (' + cvMm(p.staff) + ' mm)');
+        if (p.staff < 0) W.push(label + ' Peg ' + (i + 1) + ': the staff reading is negative, so the target is above the instrument. Raise the instrument.');
+        if (p.staff > 5) W.push(label + ' Peg ' + (i + 1) + ': the staff reading is over 5 m. Check the HI and the target.'); }
+    });
+  };
+  /* ---- Method A: road design levels ---- */
+  var A = { ok: false, errors: common.slice(), pegs: [] }; res.A = A;
+  var ch1 = cvCh(c.a.ch1), ch2 = cvCh(c.a.ch2), rl1 = N(c.a.rl1), rl2 = N(c.a.rl2);
+  if (ch1 === null || ch2 === null || rl1 === null || rl2 === null) A.errors.push('Type the previous and next chainage and their design RLs.');
+  else if (ch1 === ch2) A.errors.push('The previous and next chainage are the same, so the road gradient cannot be worked out.');
+  if (adj === null || ht === null) A.errors.push('Type the finished road adjustment and the culvert height.');
+  if (chn[0] === null || chn[1] === null) A.errors.push('Type the chainage of both pegs.');
+  if (orient === 'across' && fall === null) A.errors.push('Type the culvert length (it sets how far Peg 2 is below Peg 1).');
+  if (!A.errors.length) {
+    for (var i = 0; i < 2; i++) {
+      var ip = cvInterp(ch1, rl1, ch2, rl2, chn[i]), st = [], d = ip.rl;
+      st.push('Design RL = ' + cvF3(rl1) + ' + ((' + cvF3(rl2) + ' - ' + cvF3(rl1) + ') x (' + cvFmtCh(chn[i]) + ' - ' + cvFmtCh(ch1) + ') / (' + cvFmtCh(ch2) + ' - ' + cvFmtCh(ch1) + ')) = ' + cvF3(d));
+      if (ip.extrap) W.push('Method A Peg ' + (i + 1) + ' at ' + cvFmtCh(chn[i]) + ' is ' + (ip.extrap === 'before' ? 'before' : 'after') + ' the known chainages (' + cvFmtCh(Math.min(ch1, ch2)) + ' to ' + cvFmtCh(Math.max(ch1, ch2)) + '). The design RL is EXTRAPOLATED; check it.');
+      var off = N(P[i].off) || 0;
+      if (orient === 'across' && off !== 0) { var sl = N(off < 0 ? c.sl : c.sr) || 0, eff = -(sl / 100) * Math.abs(off); d += eff; st.push('Crossfall: ' + (off < 0 ? 'left' : 'right') + ' ' + Math.abs(off) + ' m at ' + sl + '% falling away = ' + cvF3(eff) + ' m, design RL at the peg = ' + cvF3(d)); }
+      var t = cvTarget(d, adj, ht, c.ref, bed);
+      st.push('Target ' + (c.ref === 'internal' ? 'internal invert' : 'bottom of culvert') + ' = ' + cvF3(d) + ' + ' + cvF3(adj) + ' - ' + cvF3(ht) + (c.ref === 'internal' ? ' + bed ' + cvF3(bed) : '') + ' = ' + cvF3(t));
+      if (orient === 'across' && i === 1) { t += fall; st.push('Culvert fall: ' + cg + '% x ' + len + ' m = ' + cvF3(Math.abs(fall)) + ' m ' + (fall <= 0 ? 'lower' : 'higher') + ' than Peg 1, target = ' + cvF3(t)); }
+      A.pegs.push({ n: i + 1, ch: chn[i], design: d, extrap: ip.extrap, target: t, steps: st });
+    }
+    A.ok = true; finish(A, 'Method A');
+  }
+  /* ---- Method B: previous culvert and gradient ---- */
+  var B = { ok: false, errors: common.slice(), pegs: [] }; res.B = B; var b = c.b, bst = [], prevRl = null;
+  if (b.mode === 'staff') { var ph = hiOf(b.prevHiSel, b.prevHiMan), ps = N(b.prevStaff);
+    if (ph === null || ps === null) B.errors.push('Choose the previous culvert\'s HI and type its staff reading (mm).'); else { prevRl = ph - ps / 1000; bst.push('Previous invert RL = previous HI ' + cvF3(ph) + ' - staff ' + cvF3(ps / 1000) + ' = ' + cvF3(prevRl)); } }
+  else { prevRl = N(b.prevRl); if (prevRl === null) B.errors.push('Type the previous culvert invert RL.'); }
+  var gr = N(b.grad), dist = N(b.dist), pc = cvCh(b.prevCh);
+  if (gr === null) B.errors.push('Type the gradient between the culverts (%).'); else if (gr < 0) B.errors.push('Type the gradient as a positive number and choose uphill or downhill.');
+  if (dist === null) { if (pc !== null && chn[0] !== null) { dist = Math.abs(chn[0] - pc); bst.push('Distance between the culverts taken from the chainages: ' + dist + ' m'); } else B.errors.push('Type the distance between the culverts.'); }
+  if (dist !== null && dist < 0) B.errors.push('The distance cannot be negative.');
+  if (chn[0] === null || chn[1] === null) B.errors.push('Type the chainage of both pegs.');
+  if (fall === null) B.errors.push('Type the culvert length (it sets how far Peg 2 is from Peg 1).');
+  if (!B.errors.length && prevRl !== null) {
+    var diff = cvGradDiff(gr, dist), nw = cvTransfer(prevRl, gr, dist, b.gdir);
+    bst.push('Level difference = (' + gr + ' / 100) x ' + dist + ' m = ' + cvF3(diff) + ' m (' + cvMm(diff) + ' mm)');
+    bst.push('New culvert (Peg 1) = ' + cvF3(prevRl) + (b.gdir === 'up' ? ' + ' : ' - ') + cvF3(diff) + ' = ' + cvF3(nw) + '  (' + (b.gdir === 'up' ? 'uphill' : 'downhill') + ')');
+    for (var j = 0; j < 2; j++) { var tj = j === 0 ? nw : nw + fall, sj = bst.slice();
+      if (j === 1) sj.push('Culvert fall: ' + cg + '% x ' + len + ' m = ' + cvF3(Math.abs(fall)) + ' m ' + (fall <= 0 ? 'lower' : 'higher') + ' than Peg 1, target = ' + cvF3(tj));
+      B.pegs.push({ n: j + 1, ch: chn[j], design: null, extrap: null, target: tj, steps: sj }); }
+    B.ok = true; finish(B, 'Method B');
+  }
+  /* ---- comparison: no tolerance, no winner ---- */
+  if (A.ok && B.ok) res.compare = A.pegs.map(function (p, i) { var q = B.pegs[i], d = p.target - q.target; return { n: i + 1, a: p.target, b: q.target, diff: d, mm: Math.abs(d) * 1000, higher: Math.abs(d) < 1e-9 ? 'equal' : (d > 0 ? 'A' : 'B') }; });
+  return res;
+}
+
+if (false) module.exports = { cvNum: cvNum, cvCh: cvCh, cvFmtCh: cvFmtCh, cvF3: cvF3, cvInterp: cvInterp, cvTarget: cvTarget, cvGradDiff: cvGradDiff, cvTransfer: cvTransfer, cvStaff: cvStaff, cvEnds: cvEnds, cvHiOf: cvHiOf, cvBook: cvBook, cvDefaults: cvDefaults, cvCompute: cvCompute };
+
+var KEYS = { lv: 'levelbook_v1', dp: 'levelbook_dips_v1', cv: 'levelbook_culvert_v1' }, KEYM = 'levelbook_mode', M = 'lv';
 function newState() { return { setup: { title: '', layer: '', offsetMm: 0, start: '', interval: 20, tbmTol: 10, tolK: null, jumpTol: 250, cutLow: 80, cutMedium: 100, cutHigh: 150, fillMedium: 100, fillHigh: 300, width: 9, length: 20, bulking: 1, truck: null, date: '', leveller: '', instrument: '', weather: '', keepOn: true },
           designText: '', stations: [], rows: [], pendingRestart: '', theme: '', basis: 'real', exported: 0, pg: [] }; }
 function norm(x) { var d = newState(); if (x && x.setup) { for (var k in x) d[k] = x[k]; d.setup = Object.assign(newState().setup, x.setup); if (!d.pg) d.pg = []; } return d; }
-var ST = { lv: newState(), dp: newState() }, S = ST.lv;
+function newCvState() { var d = newState(); d.cv = cvDefaults(); return d; }
+function normCv(x) { var d = newCvState(); if (x && x.setup) { for (var k in x) d[k] = x[k]; d.setup = Object.assign(newState().setup, x.setup); var df = cvDefaults(), xc = x.cv || {}; d.cv = Object.assign(df, xc); ['p1', 'p2', 'a', 'b'].forEach(function (q) { d.cv[q] = Object.assign(cvDefaults()[q], xc[q] || {}); }); if (!Array.isArray(d.cv.book)) d.cv.book = []; } return d; }
+var ST = { lv: newState(), dp: newState(), cv: newCvState() }, S = ST.lv;
 var R = null, MODE = 'form';
 function $(id) { return document.getElementById(id); }
-function save() { try { localStorage.setItem(KEYS.lv, JSON.stringify(ST.lv)); localStorage.setItem(KEYS.dp, JSON.stringify(ST.dp)); localStorage.setItem(KEYM, M); } catch (e) {} }
-function load() { try { ['lv', 'dp'].forEach(function (k) { var t = localStorage.getItem(KEYS[k]); if (t) { var o = JSON.parse(t); if (o && o.setup) ST[k] = norm(o); } }); var m = localStorage.getItem(KEYM); if (m === 'dp') M = 'dp'; } catch (e) {} S = ST[M]; }
+function save() { try { localStorage.setItem(KEYS.lv, JSON.stringify(ST.lv)); localStorage.setItem(KEYS.dp, JSON.stringify(ST.dp)); localStorage.setItem(KEYS.cv, JSON.stringify(ST.cv)); localStorage.setItem(KEYM, M); } catch (e) {} }
+function load() { try { ['lv', 'dp', 'cv'].forEach(function (k) { var t = localStorage.getItem(KEYS[k]); if (t) { var o = JSON.parse(t); if (o && o.setup) ST[k] = k === 'cv' ? normCv(o) : norm(o); } }); var m = localStorage.getItem(KEYM); if (m === 'dp' || m === 'cv') M = m; } catch (e) {} S = ST[M]; }
 function recalc() { R = calc(S.rows, S.setup, S.stations); }
 function theme(t) { ST.lv.theme = ST.dp.theme = t; document.documentElement.setAttribute('data-theme', t); $('theme').textContent = t === 'dark' ? 'Light' : 'Dark'; save(); }
-function show(t) { ['setup', 'entry', 'dip', 'log', 'res', 'exp'].forEach(function (k) { $('s-' + k).className = k === t ? 'on' : ''; });
+function show(t) { ['setup', 'entry', 'dip', 'cvl', 'cvc', 'cvs', 'log', 'res', 'exp'].forEach(function (k) { $('s-' + k).className = k === t ? 'on' : ''; });
   document.querySelectorAll('nav button').forEach(function (b) { b.className = b.getAttribute('data-t') === t ? 'on' : ''; });
-  if (t === 'entry') renderEntry(); if (t === 'dip') renderDip(); if (t === 'log') renderLog(); if (t === 'res') renderRes(); if (t === 'exp') renderExp(); try { window.scrollTo(0, 0); } catch (e) {} }
+  if (t === 'entry') renderEntry(); if (t === 'dip') renderDip(); if (t === 'cvl') renderCvl(); if (t === 'cvc') renderCvc(); if (t === 'cvs') renderCvs(); if (t === 'log') renderLog(); if (t === 'res') renderRes(); if (t === 'exp') renderExp(); try { window.scrollTo(0, 0); } catch (e) {} }
 function title() { var s = S.setup; $('ttl').innerHTML = (s.title || 'Level book') + (s.layer ? ' <span>' + s.layer + '</span>' : ''); }
 function readSetup() { var s = S.setup; s.title = $('title').value; s.layer = $('layer').value; s.start = $('start').value;
   ['offsetMm', 'interval', 'tbmTol', 'jumpTol', 'width', 'length', 'bulking'].forEach(function (k) { var v = toNum($(k).value); if (v !== null) s[k] = v; }); s.truck = toNum($('truck').value); s.tolK = toNum($('tolK').value);
@@ -765,7 +937,7 @@ function buildExcel() {
   return xlsxBuild([sh1, sh2, sh3, sh4]);
 }
 function dl(name, data, type) { var a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([data], { type: type })); a.download = name; document.body.appendChild(a); a.click(); setTimeout(function () { document.body.removeChild(a); }, 500); }
-function stamp() { return (M === 'dp' ? 'dippings_' : '') + (S.setup.layer || 'levels').replace(/\W+/g, '_') + '_' + localDate(); }
+function stamp() { return (M === 'dp' ? 'dippings_' : M === 'cv' ? 'culvert_' : '') + (S.setup.layer || 'levels').replace(/\W+/g, '_') + '_' + localDate(); }
 function marked() { S.exported = S.rows.length + (S.pg || []).length; save(); renderExp(); }
 function renderExp() { if ($('undoSec')) $('undoSec').style.display = S.undo ? '' : 'none'; var n = S.rows.length + (S.pg || []).length - (S.exported || 0); if ($('unsavedD')) $('unsavedD').textContent = n > 0 ? n + ' entr' + (n === 1 ? 'y' : 'ies') + ' added since the last download.' : ((S.rows.length + (S.pg || []).length) ? 'Everything is downloaded.' : ''); $('unsaved').textContent = n > 0 ? n + ' entr' + (n === 1 ? 'y' : 'ies') + ' added since the last download.' : (S.rows.length ? 'Everything is downloaded.' : ''); }
 function shareXlsx() { readSetup(); var data = buildExcel(), name = stamp() + '_level_book.xlsx', type = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', file;
@@ -773,7 +945,7 @@ function shareXlsx() { readSetup(); var data = buildExcel(), name = stamp() + '_
   if (navigator.canShare && navigator.canShare({ files: [file] })) navigator.share({ files: [file], title: name }).then(marked).catch(function () {}); else { dl(name, data, type); marked(); } }
 
 /* ================= DIPPINGS: peg markings and design dipping targets ================= */
-var APP_VERSION = 'v6', DIPSRC = 'rd', DIPT = 'tape';
+var APP_VERSION = 'v7', DIPSRC = 'rd', DIPT = 'tape';
 function curHi() { recalc(); var h = null, lp = 0; R.rows.forEach(function (o) { if (o.hi !== null) h = o.hi; if (o.loop) lp = o.loop; }); return { hi: h, loop: lp }; }
 function dipLoops() {   // one summary per levelling run; distance for k*sqrt(km) comes from the pegs (a dippings job has no chainage readings)
   recalc(); var s = S.setup, L = {}, order = [];
@@ -891,9 +1063,10 @@ function setModeUI() { document.body.setAttribute('data-m', M); document.querySe
   document.querySelector('nav [data-t=entry]').textContent = M === 'dp' ? 'LEVELS' : 'ENTRY'; }
 function layerSeg() { var o = toNum($('offsetMm').value); document.querySelectorAll('#layerSeg button').forEach(function (b) { b.className = (o !== null && +b.getAttribute('data-off') === o) ? 'on' : ''; }); }
 function switchMode(m) { if (m === M) return; readSetup(); M = m; S = ST[m]; save(); setModeUI(); fillSetup(); recalc(); layerSeg();
-  show((S.rows.length || S.pg.length) ? (m === 'dp' ? 'dip' : 'entry') : 'setup'); }
+  show(m === 'cv' ? (S.cv.book.length ? 'cvc' : 'cvl') : (S.rows.length || S.pg.length) ? (m === 'dp' ? 'dip' : 'entry') : 'setup'); }
 function norm2(o) { return norm(o); }
 function newSection() {
+  if (M === 'cv') { if (!S.cv.book.length) { alert('Nothing to clear yet.'); return; } if (!confirm('Clear the levelling book? The culvert settings stay. You can undo this once.')) return; S.undo = { book: S.cv.book }; S.cv.book = []; save(); show('cvl'); return; }
   var n = S.rows.length + (S.pg || []).length; if (!n) { alert('Nothing to clear yet.'); return; }
   var un = n - (S.exported || 0);
   if (!confirm((un > 0 ? un + ' entr' + (un === 1 ? 'y has' : 'ies have') + ' not been downloaded yet. ' : '') + 'Start a new section? The design and settings stay. The readings are cleared. You can undo this once.')) return;
@@ -905,6 +1078,7 @@ function newSection() {
   save(); fillSetup(); recalc(); show('entry');
 }
 function undoSection() {
+  if (M === 'cv') { if (!S.undo || !confirm('Bring back the levelling book you cleared?')) return; S.cv.book = S.undo.book; S.undo = null; save(); show('cvl'); return; }
   if (!S.undo || !confirm('Bring back the readings you cleared?')) return;
   var u = S.undo; S.rows = u.rows; S.pg = u.pg; S.pendingRestart = u.pendingRestart; S.exported = u.exported; S.setup.start = u.start; S.undo = null;
   ['dChn', 'dFrom', 'dTo'].forEach(function (id) { if ($(id)) $(id).value = ''; });
@@ -931,6 +1105,132 @@ function pwa() {
   $('newSec').onclick = newSection; $('undoSec').onclick = undoSection;
   $('updApp').onclick = updateApp; $('updNow').onclick = function () { location.reload(); };
 }
+
+/* ================= CULVERT LEVELS ================= */
+var CVT = 'tbm';
+function cvEsc(x) { return String(x === null || x === undefined ? '' : x).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;'); }
+function cvGet(p) { var k = p.split('.'), x = S.cv; for (var i = 0; i < k.length; i++) { if (x === undefined || x === null) return ''; x = x[k[i]]; } return x === undefined || x === null ? '' : x; }
+function cvSet(p, v) { var k = p.split('.'), x = S.cv; for (var i = 0; i < k.length - 1; i++) x = x[k[i]]; x[k[k.length - 1]] = v; }
+function cvFld(label, p, ph, ik) { return '<label>' + label + '<input data-cv="' + p + '" value="' + cvEsc(cvGet(p)) + '" placeholder="' + cvEsc(ph || '') + '" inputmode="' + (ik || 'decimal') + '" autocomplete="off"></label>'; }
+function cvSeg(p, opts) { return '<div class="seg2" style="margin:4px 0 8px">' + opts.map(function (o) { return '<button data-cvset="' + p + '|' + o[0] + '"' + (String(cvGet(p)) === o[0] ? ' class="on"' : '') + '>' + o[1] + '</button>'; }).join('') + '</div>'; }
+function cvHiSel(label, pSel, pMan, setups) { var sel = cvGet(pSel);
+  var o = '<option value="">Choose the instrument setup...</option>' + setups.map(function (u) { return '<option value="' + u.id + '"' + (sel === u.id ? ' selected' : '') + '>' + cvEsc(u.label) + '</option>'; }).join('') + '<option value="manual"' + (sel === 'manual' ? ' selected' : '') + '>Type the HI myself</option>';
+  return '<label>' + label + '<select data-cv="' + pSel + '">' + o + '</select></label>' + (sel === 'manual' ? cvFld('HI (m)', pMan, 'e.g. 102.345') : ''); }
+function cvRes() { var bk = cvBook(S.cv.book); return { bk: bk, r: cvCompute(S.cv, bk.setups) }; }
+
+function renderCvc() {
+  var c = S.cv, bk = cvBook(c.book), su = bk.setups, ac = c.orient === 'across', h = '';
+  h += '<h2>1 · The culvert</h2>' + cvFld('Culvert name or number', 'name', 'e.g. Culvert 3', 'text');
+  h += '<label>The culvert runs</label>' + cvSeg('orient', [['across', 'Across the road'], ['along', 'Along the road']]);
+  h += '<div class="grid">' + cvFld('Culvert length, Peg 1 to Peg 2 (m)', 'length', 'e.g. 6') + cvFld('Culvert gradient (%)', 'cg', 'e.g. 1.5') + '</div>';
+  h += '<label>Along its length, from Peg 1 to Peg 2 the culvert</label>' + cvSeg('cdir', [['down', 'Falls (Peg 2 lower)'], ['up', 'Rises (Peg 2 higher)']]);
+  h += '<label>The target level is</label>' + cvSeg('ref', [['bottom', 'Bottom of culvert, bed included'], ['internal', 'Internal invert']]);
+  h += '<div class="grid">' + cvFld('Finished road adjustment (mm)', 'adj', '475') + cvFld('Culvert height, top to bottom (mm)', 'height', '850') + '</div>';
+  if (c.ref === 'internal') h += cvFld('Bed thickness (mm), added to the bottom level', 'bed', '0');
+  h += '<div class="hint">Target = design RL + adjustment - height. The height includes the bed, so the target is the bottom of the culvert.</div>';
+  h += '<h2>2 · Pegs</h2><div class="grid">' + cvFld('Peg 1 (inlet) chainage', 'p1.ch', '0+540', 'text') + cvFld('Peg 2 (outlet) chainage', 'p2.ch', '0+540', 'text') + '</div>';
+  if (ac) h += '<div class="grid">' + cvFld('Peg 1 offset (m, left -, right +)', 'p1.off', 'optional') + cvFld('Peg 2 offset (m)', 'p2.off', 'optional') + '</div><div class="grid">' + cvFld('Road falls away, left (%)', 'sl', '0') + cvFld('Road falls away, right (%)', 'sr', '0') + '</div><div class="hint">Offsets and crossfall are only needed when the pegs are at different distances from the centreline. Across the road, both pegs are normally at the same chainage.</div>';
+  h += cvHiSel('Peg 1 is read from instrument setup', 'p1.hiSel', 'p1.hiMan', su) + cvHiSel('Peg 2 is read from instrument setup', 'p2.hiSel', 'p2.hiMan', su);
+  h += '<h2>3 · Method A: road design levels</h2><div class="grid">' + cvFld('Previous chainage', 'a.ch1', '0+520', 'text') + cvFld('Previous design RL (m)', 'a.rl1') + cvFld('Next chainage', 'a.ch2', '0+560', 'text') + cvFld('Next design RL (m)', 'a.rl2') + '</div>';
+  h += '<h2>4 · Method B: previous culvert and gradient</h2>' + cvFld('Previous culvert chainage', 'b.prevCh', '0+530', 'text');
+  h += '<label>The previous culvert level is known as</label>' + cvSeg('b.mode', [['rl', 'An invert RL'], ['staff', 'HI and staff reading']]);
+  h += c.b.mode === 'staff' ? cvHiSel('Previous culvert instrument setup (HI)', 'b.prevHiSel', 'b.prevHiMan', su) + cvFld('Previous culvert staff reading (mm)', 'b.prevStaff', 'e.g. 2750') : cvFld('Previous culvert invert RL (m)', 'b.prevRl');
+  h += '<div class="grid">' + cvFld('Distance between the culverts (m)', 'b.dist', 'blank = from chainages') + cvFld('Gradient between them (%)', 'b.grad', 'e.g. 2') + '</div>';
+  h += '<label>The new culvert is</label>' + cvSeg('b.gdir', [['down', 'Downhill (lower)'], ['up', 'Uphill (higher)']]);
+  h += '<div class="hint">The new culvert is Peg 1. Distance is not the culvert length.</div>';
+  h += '<h2>6 · Inlet and outlet from an inlet level</h2>' + cvFld('Inlet invert RL (m), optional', 'inRl', 'blank = Peg 1 of the sheet method');
+  $('cvForm').innerHTML = h; renderCvOut();
+}
+function cvRow(l, a, b) { return '<tr><td>' + l + '</td><td>' + (a === null || a === undefined ? '' : a) + '</td><td>' + (b === null || b === undefined ? '' : b) + '</td></tr>'; }
+function cvStaffTxt(p) { return !p ? '' : p.staff === null ? 'no HI' : '<b>' + cvF3(p.staff) + ' m</b> (' + cvMm(p.staff) + ' mm)'; }
+function renderCvOut() {
+  var q = cvRes(), r = q.r, c = S.cv, h = '<h2>5 · Results, both methods</h2>';
+  [['A', r.A, 'Method A (road design levels)'], ['B', r.B, 'Method B (previous culvert and gradient)']].forEach(function (m) { if (!m[1].ok && m[1].errors.length) h += '<div class="hint" style="margin:4px 0">' + m[2] + ' still needs: ' + cvEsc(m[1].errors.join(' ')) + '</div>'; });
+  if (r.A.ok || r.B.ok) [0, 1].forEach(function (i) {
+    var a = r.A.ok ? r.A.pegs[i] : null, b = r.B.ok ? r.B.pegs[i] : null, cp = r.compare ? r.compare[i] : null;
+    h += '<h3>Peg ' + (i + 1) + (i ? ' (outlet)' : ' (inlet)') + '</h3><div style="overflow-x:auto"><table class="cvt"><tr><th></th><th>Method A</th><th>Method B</th></tr>' +
+      cvRow('Chainage', a && cvFmtCh(a.ch), b && cvFmtCh(b.ch)) + cvRow('Design RL', a ? cvF3(a.design) : '', b ? 'n/a' : '') + cvRow('Target invert RL', a ? cvF3(a.target) : '', b ? cvF3(b.target) : '') +
+      cvRow('HI', a && (a.hi === null ? 'none' : cvF3(a.hi)), b && (b.hi === null ? 'none' : cvF3(b.hi))) + cvRow('Staff reading', cvStaffTxt(a), cvStaffTxt(b)) +
+      (cp ? '<tr><td>Difference</td><td colspan="2"><b>' + cp.mm.toFixed(1) + ' mm</b> &middot; ' + (cp.higher === 'equal' ? 'the same level' : 'Method ' + cp.higher + ' gives the higher invert') + '</td></tr>' : '') + '</table></div>'; });
+  var w = r.warnings.filter(function (x, i, a) { return a.indexOf(x) === i; }); if (w.length) h += '<div class="bad" style="margin:8px 0">' + w.map(function (x) { return '&#9888; ' + cvEsc(x); }).join('<br>') + '</div>';
+  var sel = c.method === 'B' ? 'B' : 'A', M2 = r[sel], len = cvNum(c.length), cg = cvNum(c.cg) || 0, inl = cvNum(c.inRl);
+  if (inl === null && M2.ok) inl = M2.pegs[0].target;
+  if (inl !== null && len !== null && len >= 0 && cg >= 0) { var e = cvEnds(inl, len, cg, c.cdir), h1 = cvHiOf(c.p1.hiSel, c.p1.hiMan, q.bk.setups), h2 = cvHiOf(c.p2.hiSel, c.p2.hiMan, q.bk.setups);
+    h += '<h3>Inlet and outlet</h3><div style="overflow-x:auto"><table class="cvt"><tr><th></th><th>Inlet</th><th>Outlet</th></tr>' + cvRow('Invert RL', cvF3(inl), cvF3(e.outletRl)) + cvRow('Level difference', '', cvF3(e.diff) + ' m ' + (c.cdir === 'up' ? 'higher' : 'lower')) +
+      cvRow('HI', h1 === null ? 'none' : cvF3(h1), h2 === null ? 'none' : cvF3(h2)) + cvRow('Staff reading', h1 === null ? '' : '<b>' + cvF3(h1 - inl) + ' m</b> (' + cvMm(h1 - inl) + ' mm)', h2 === null ? '' : '<b>' + cvF3(h2 - e.outletRl) + ' m</b> (' + cvMm(h2 - e.outletRl) + ' mm)') + '</table></div>'; }
+  h += '<div class="note" style="margin-top:12px">The field sheet uses <b>Method ' + sel + '</b>. <button class="link" data-go="cvs">Open the field sheet</button></div>';
+  $('cvOut').innerHTML = h;
+}
+function renderCvl() {
+  document.querySelectorAll('#cvTypes button').forEach(function (b) { b.className = b.getAttribute('data-cvt') === CVT ? 'on' : ''; });
+  var L = { tbm: ['TBM name', 'TBM RL (m)', 'BS (mm)'], cp: ['CP name', 'FS to the CP (mm)', 'New BS on the CP (mm)'], is: ['Point or remark', 'IS (mm)', null], fs: ['Point or remark', 'FS (mm)', null] }[CVT];
+  $('cvFormL').innerHTML = '<label>' + L[0] + '<input id="cvN" autocomplete="off"></label><label>' + L[1] + '<input id="cvA" inputmode="decimal" autocomplete="off"></label>' + (L[2] ? '<label>' + L[2] + '<input id="cvB" inputmode="decimal" autocomplete="off"></label>' : '') + '<button class="btn" id="cvAdd">Add</button>';
+  $('cvAdd').onclick = cvAddRow;
+  var bk = cvBook(S.cv.book), v = function (x) { return x === undefined ? '' : x; };
+  $('cvBookTbl').innerHTML = '<tr><th>Station</th><th>BS</th><th>IS</th><th>FS</th><th>HI</th><th>RL</th><th>Remarks</th></tr>' + (bk.lines.length ? bk.lines.map(function (l) { return '<tr><td>' + cvEsc(l.st) + '</td><td>' + v(l.bs) + '</td><td>' + v(l.is) + '</td><td>' + v(l.fs) + '</td><td>' + cvF3(l.hi) + '</td><td>' + cvF3(l.rl) + '</td><td style="text-align:left;white-space:normal">' + cvEsc(l.rem) + '</td></tr>'; }).join('') : '<tr><td colspan="7" class="hint">Nothing entered yet.</td></tr>');
+  $('cvChecks').innerHTML = (bk.errors.length ? '<div class="bad">' + bk.errors.map(cvEsc).join('<br>') + '</div>' : '') + bk.checks.map(function (k) { return '<div class="hint" style="margin-top:6px">' + cvEsc(k.name) + ': ' + (k.n ? 'sum BS - sum FS = ' + cvMm(k.a / 1000) + ' mm, last RL - first RL = ' + cvMm(k.b / 1000) + ' mm: <b>' + (k.ok ? 'OK' : 'CHECK THE ARITHMETIC') + '</b>' : 'add an FS to check the arithmetic') + '</div>'; }).join('') + '<div class="hint">BS, IS and FS in mm. Staff readings stay with their own setup.</div>';
+}
+function cvAddRow() {
+  var a = cvNum($('cvA').value), b = $('cvB') ? cvNum($('cvB').value) : null, nm = $('cvN').value.trim(), m = $('cvMsg'), bk = S.cv.book;
+  if (a === null || ($('cvB') && b === null)) { m.textContent = 'Type every number.'; return; }
+  if (CVT !== 'tbm' && !bk.some(function (r) { return r.t === 'tbm'; })) { m.textContent = 'Add the TBM first.'; return; }
+  var rd = CVT === 'tbm' ? [b] : CVT === 'cp' ? [a, b] : [a];
+  if (rd.some(function (x) { return Math.abs(x) < 10; }) && !confirm('A reading is under 10 mm. Readings are typed in mm (1500, not 1.5). Add it anyway?')) return;
+  bk.push(CVT === 'tbm' ? { t: 'tbm', name: nm || 'TBM', rl: a, bs: b } : CVT === 'cp' ? { t: 'cp', name: nm || 'CP' + (bk.filter(function (r) { return r.t === 'cp'; }).length + 1), fs: a, bs: b } : CVT === 'is' ? { t: 'is', name: nm || 'IS', is: a } : { t: 'fs', name: nm || 'FS', fs: a });
+  save(); m.textContent = ''; renderCvl();
+}
+function renderCvs() {
+  var q = cvRes(), r = q.r, c = S.cv, sel = c.method === 'B' ? 'B' : 'A', M2 = r[sel], h = '<h2>Field setting-out sheet</h2><div class="no-print"><label>Method used for this sheet</label>' + cvSeg('method', [['A', 'A: Road design levels'], ['B', 'B: Previous culvert + gradient']]) + '</div>';
+  if (!M2.ok) { $('cvSheet').innerHTML = h + '<div class="bad">Method ' + sel + ' is not complete yet: ' + cvEsc(M2.errors.join(' ')) + '</div><button class="btn no-print" data-go="cvc">Go to CULVERT</button>'; return; }
+  var pg = M2.pegs, g = function (f) { return '<td>' + f(pg[0]) + '</td><td>' + f(pg[1]) + '</td>'; }, ac = c.orient === 'across';
+  h += '<div class="pegc"><b>' + cvEsc(c.name || 'Culvert') + '</b> &middot; Method ' + sel + ' &middot; ' + (ac ? 'across the road' : 'along the road') + (S.setup.date ? ' &middot; ' + cvEsc(S.setup.date) : '') + '</div>';
+  h += '<div style="overflow-x:auto"><table class="cvt"><tr><th>Item</th><th>Peg 1 (inlet)</th><th>Peg 2 (outlet)</th></tr><tr><td>Chainage</td>' + g(function (p) { return cvFmtCh(p.ch); }) + '</tr><tr><td>Design RL</td>' + g(function (p) { return p.design === null ? 'n/a' : cvF3(p.design); }) + '</tr><tr><td>Target invert RL</td>' + g(function (p) { return '<b>' + cvF3(p.target) + '</b>'; }) + '</tr><tr><td>HI</td>' + g(function (p) { return p.hi === null ? 'none' : cvF3(p.hi) + '<br><span class="hint">' + cvEsc(p.hiTxt) + '</span>'; }) + '</tr><tr><td><b>Required staff reading</b></td>' + g(function (p) { return p.staff === null ? 'no HI' : '<span class="cvbig">' + cvF3(p.staff) + ' m</span><br><span class="hint">' + cvMm(p.staff) + ' mm</span>'; }) + '</tr></table></div>';
+  var as = ['Method ' + sel + (sel === 'A' ? ': road design levels, interpolated between ' + cvEsc(c.a.ch1) + ' and ' + cvEsc(c.a.ch2) : ': previous culvert plus or minus the gradient over the distance between the culverts'),
+    'Target = ' + (sel === 'A' ? 'design RL + ' + cvEsc(c.adj) + ' mm - ' + cvEsc(c.height) + ' mm' : 'previous level, then Peg 2 from the culvert fall') + ' (' + (c.ref === 'internal' ? 'internal invert, bed ' + cvEsc(c.bed) + ' mm' : 'bottom of culvert, bed included') + ')',
+    'Culvert length ' + cvEsc(c.length) + ' m, gradient ' + cvEsc(c.cg) + '% ' + (c.cdir === 'up' ? 'rising' : 'falling') + ' from Peg 1 to Peg 2',
+    'Each peg uses its own instrument setup (HI). Staff reading = HI - target. RLs in metres.'];
+  h += '<h3>Assumptions</h3><div class="hint" style="line-height:1.6">' + as.map(function (x) { return '&bull; ' + x; }).join('<br>') + '</div>';
+  var w = r.warnings.filter(function (x, i, a) { return a.indexOf(x) === i && (x.indexOf('Method ') !== 0 || x.indexOf('Method ' + sel) === 0); }); if (w.length) h += '<div class="bad" style="margin:8px 0">' + w.map(function (x) { return '&#9888; ' + cvEsc(x); }).join('<br>') + '</div>';
+  h += '<details class="how" style="margin-top:12px"><summary>Calculation steps</summary><div class="hint" style="line-height:1.6">' + pg.map(function (p) { return '<b>Peg ' + p.n + '</b><br>' + p.steps.map(cvEsc).join('<br>'); }).join('<br><br>') + '</div></details>';
+  h += '<button class="btn no-print" id="cvPrint">Print / Save as PDF</button>';
+  $('cvSheet').innerHTML = h; $('cvPrint').onclick = function () { window.print(); };
+}
+function cvLive() { var on = document.querySelector('section.on'); if (!on) return; if (on.id === 's-cvc') renderCvOut(); else if (on.id === 's-cvs') renderCvs(); }
+function cvRerender() { var on = document.querySelector('section.on'); if (!on) return; if (on.id === 's-cvc') renderCvc(); else if (on.id === 's-cvs') renderCvs(); else if (on.id === 's-cvl') renderCvl(); }
+function cvExcel() {
+  var q = cvRes(), r = q.r, c = S.cv, sel = c.method === 'B' ? 'B' : 'A', M2 = r[sel], BAND = 'EAF2FB';
+  var cell = function (v, e) { var o = { v: v, border: true, al: 'center' }; for (var k in e) o[k] = e[k]; return o; }, T = function (t, e) { var o = { v: t }; for (var k in e) o[k] = e[k]; return [o]; }, f3 = { nf: '0.000' };
+  var r1 = [T('CULVERT SETTING-OUT SHEET: ' + (c.name || ''), { bold: true, size: 12 }), T('Method ' + sel + ' (' + (sel === 'A' ? 'road design levels' : 'previous culvert and gradient') + ') | ' + (c.orient === 'across' ? 'across the road' : 'along the road') + ' | ' + (S.setup.date || ''), { color: '404040' }), T('Levels in metres. Staff reading = HI - target. Each peg uses its own instrument setup.', { color: '404040' }), []];
+  if (M2.ok) { var pg = M2.pegs; r1.push({ cells: ['Item', 'Peg 1 (inlet)', 'Peg 2 (outlet)'].map(H), height: 30 });
+    r1.push([cell('Chainage', { bold: true }), cell(cvFmtCh(pg[0].ch)), cell(cvFmtCh(pg[1].ch))]);
+    r1.push([cell('Design RL', { bold: true }), cell(pg[0].design === null ? 'n/a' : pg[0].design, f3), cell(pg[1].design === null ? 'n/a' : pg[1].design, f3)]);
+    r1.push([cell('Target invert RL', { bold: true }), cell(pg[0].target, { nf: '0.000', bold: true }), cell(pg[1].target, { nf: '0.000', bold: true })]);
+    r1.push([cell('HI', { bold: true }), cell(pg[0].hi === null ? 'none' : pg[0].hi, f3), cell(pg[1].hi === null ? 'none' : pg[1].hi, f3)]);
+    r1.push([cell('Required staff reading (m)', { bold: true }), cell(pg[0].staff === null ? 'no HI' : pg[0].staff, { nf: '0.000', bold: true, size: 12, fill: 'FFEB84' }), cell(pg[1].staff === null ? 'no HI' : pg[1].staff, { nf: '0.000', bold: true, size: 12, fill: 'FFEB84' })]);
+    r1.push([cell('Required staff reading (mm)', { bold: true }), cell(pg[0].staff === null ? '' : Math.round(pg[0].staff * 1e6) / 1e3, { nf: '0' }), cell(pg[1].staff === null ? '' : Math.round(pg[1].staff * 1e6) / 1e3, { nf: '0' })]); }
+  else r1.push(T('Method ' + sel + ' is not complete: ' + M2.errors.join(' '), { color: 'C00000' }));
+  r1.push([]); r1.push(T('Target = design RL + ' + c.adj + ' mm - ' + c.height + ' mm (' + (c.ref === 'internal' ? 'internal invert, bed ' + c.bed + ' mm' : 'bottom of culvert, bed included') + '). Culvert length ' + c.length + ' m, gradient ' + c.cg + '% ' + (c.cdir === 'up' ? 'rising' : 'falling') + ' Peg 1 to Peg 2.', { color: '404040' }));
+  r.warnings.filter(function (x, i, a) { return a.indexOf(x) === i && (x.indexOf('Method ') !== 0 || x.indexOf('Method ' + sel) === 0); }).forEach(function (x) { r1.push(T('Warning: ' + x, { color: 'C00000' })); });
+  var sh1 = { name: 'FIELD SHEET', widths: [30, 18, 18], rows: r1, landscape: false };
+  var r2 = [T('COMPARISON of the two methods. Neither is chosen as correct; there is no tolerance.', { bold: true }), []];
+  [0, 1].forEach(function (i) { var a = r.A.ok ? r.A.pegs[i] : null, b = r.B.ok ? r.B.pegs[i] : null, cp = r.compare ? r.compare[i] : null;
+    r2.push({ cells: ['Peg ' + (i + 1) + (i ? ' (outlet)' : ' (inlet)'), 'Method A', 'Method B'].map(H), height: 28 });
+    r2.push([cell('Chainage', { bold: true }), cell(a ? cvFmtCh(a.ch) : ''), cell(b ? cvFmtCh(b.ch) : '')]); r2.push([cell('Design RL', { bold: true }), cell(a ? a.design : '', f3), cell(b ? 'n/a' : '')]);
+    r2.push([cell('Target invert RL', { bold: true }), cell(a ? a.target : '', f3), cell(b ? b.target : '', f3)]); r2.push([cell('HI', { bold: true }), cell(a && a.hi !== null ? a.hi : '', f3), cell(b && b.hi !== null ? b.hi : '', f3)]);
+    r2.push([cell('Staff reading (m)', { bold: true }), cell(a && a.staff !== null ? a.staff : '', f3), cell(b && b.staff !== null ? b.staff : '', f3)]);
+    if (cp) r2.push([cell('Difference (mm)', { bold: true }), cell(Math.round(cp.mm * 10) / 10, { nf: '0.0', bold: true }), cell(cp.higher === 'equal' ? 'same level' : 'Method ' + cp.higher + ' is higher')]); r2.push([]); });
+  var sh2 = { name: 'COMPARE', widths: [26, 18, 22], rows: r2 };
+  var bk = q.bk, r3 = [{ cells: ['Station', 'BS (mm)', 'IS (mm)', 'FS (mm)', 'HI (m)', 'RL (m)', 'Remarks'].map(H), height: 28 }];
+  bk.lines.forEach(function (l, i) { var bg = i % 2 ? BAND : null, z = function (v, e) { var o = cell(v === undefined ? '' : v, e); o.fill = bg; return o; }; r3.push([z(l.st, { bold: true }), z(l.bs, { nf: '0' }), z(l.is, { nf: '0' }), z(l.fs, { nf: '0' }), z(l.hi, f3), z(l.rl, f3), z(l.rem, { al: 'left' })]); });
+  r3.push([]); bk.checks.forEach(function (k) { r3.push(T(k.name + ': ' + (k.n ? 'sum BS - sum FS = ' + (k.a) + ' mm; last RL - first RL = ' + Math.round(k.b * 1000) / 1000 + ' mm; ' + (k.ok ? 'OK' : 'CHECK') : 'no FS yet'), { color: '404040' })); });
+  var sh3 = { name: 'LEVELLING BOOK', widths: [16, 10, 10, 10, 12, 12, 34], rows: r3, landscape: true };
+  var r4 = [T('CALCULATION STEPS', { bold: true })]; [['A', r.A], ['B', r.B]].forEach(function (m) { r4.push([]); r4.push(T('Method ' + m[0], { bold: true })); if (!m[1].ok) r4.push(T('Not complete: ' + m[1].errors.join(' '), { color: 'C00000' })); else m[1].pegs.forEach(function (p) { r4.push(T('Peg ' + p.n, { bold: true })); p.steps.forEach(function (x) { r4.push(T(x)); }); }); });
+  return xlsxBuild([sh1, sh2, sh3, { name: 'STEPS', widths: [120], rows: r4 }]);
+}
+function cvInput(e) { var t = e.target, p = t.getAttribute && t.getAttribute('data-cv'); if (!p || M !== 'cv' || t.tagName === 'SELECT') return; cvSet(p, t.value); save(); cvLive(); }
+function cvChange(e) { var t = e.target, p = t.getAttribute && t.getAttribute('data-cv'); if (!p || M !== 'cv' || t.tagName !== 'SELECT') return; cvSet(p, t.value); save(); cvRerender(); }
+function cvClick(e) { var b = e.target.closest && e.target.closest('[data-cvset]'); if (b && M === 'cv') { var a = b.getAttribute('data-cvset').split('|'); cvSet(a[0], a[1]); save(); cvRerender(); return; }
+  var g = e.target.closest && e.target.closest('[data-go]'); if (g && M === 'cv') show(g.getAttribute('data-go')); }
 var WL = null; function keepOn() { try { if (S.setup.keepOn !== false && navigator.wakeLock) navigator.wakeLock.request('screen').then(function (l) { WL = l; }).catch(function () {}); } catch (e) {} }
 function init() {
   load(); setModeUI(); var dark = false; try { dark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches; } catch (e) {}
@@ -945,7 +1245,12 @@ function init() {
   $('dPrint').onclick = function () { window.print(); };
   $('dlDip').onclick = function () { readSetup(); dl(stamp() + '_pegs_dippings.xlsx', dipExcel(), XT); marked(); };
   $('shDip').onclick = function () { readSetup(); shareData(dipExcel(), stamp() + '_pegs_dippings.xlsx'); };
+  document.querySelectorAll('#cvTypes button').forEach(function (b) { b.onclick = function () { CVT = b.getAttribute('data-cvt'); renderCvl(); }; });
+  $('cvUndo').onclick = function () { if (S.cv && S.cv.book.length) { S.cv.book.pop(); save(); renderCvl(); } };
+  document.addEventListener('input', cvInput); document.addEventListener('change', cvChange); document.addEventListener('click', cvClick);
+  $('dlCv').onclick = function () { dl(stamp() + '_culvert.xlsx', cvExcel(), XT); }; $('shCv').onclick = function () { shareData(cvExcel(), stamp() + '_culvert.xlsx'); };
   pwa();
+  if (M === 'cv') show(S.cv.book.length ? 'cvc' : 'cvl');
   $('theme').onclick = function () { theme(S.theme === 'dark' ? 'light' : 'dark'); };
   document.querySelectorAll('nav button').forEach(function (b) { b.onclick = function () { readSetup(); show(b.getAttribute('data-t')); }; });
   $('applyDesign').onclick = function () { readSetup(); applyDesign(); };
@@ -961,11 +1266,11 @@ function init() {
   $('dlXlsx').onclick = function () { readSetup(); dl(stamp() + '_level_book.xlsx', buildExcel(), 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'); marked(); };
   $('shXlsx').onclick = shareXlsx;
   $('dlCsv').onclick = function () { recalc(); dl(stamp() + '_readings.csv', csvText(), 'text/csv'); marked(); };
-  $('dlJson').onclick = function () { dl(stamp() + '_backup.json', JSON.stringify({ v: 2, lv: ST.lv, dp: ST.dp }), 'application/json'); marked(); };
+  $('dlJson').onclick = function () { dl(stamp() + '_backup.json', JSON.stringify({ v: 3, lv: ST.lv, dp: ST.dp, cv: ST.cv }), 'application/json'); marked(); };
   $('upJson').onchange = function (e) { var f = e.target.files[0]; if (!f) return; var r = new FileReader(); r.onload = function () { try { var o = JSON.parse(r.result);
-      if (o.v === 2) { ST.lv = norm(o.lv); ST.dp = norm(o.dp); } else if (o.setup) { ST.lv = norm(o); } else throw 0;
+      if (o.v >= 2) { ST.lv = norm(o.lv); ST.dp = norm(o.dp); if (o.cv) ST.cv = normCv(o.cv); } else if (o.setup) { ST.lv = norm(o); } else throw 0;
       S = ST[M]; save(); fillSetup(); theme(S.theme || 'light'); recalc(); layerSeg(); alert('Backup restored.'); } catch (err) { alert('That is not a valid backup file.'); } }; r.readAsText(f); };
-  $('reset').onclick = function () { if (confirm('Clear all ' + (M === 'dp' ? 'Dippings' : 'Cut / Fill') + ' readings, design and settings? The other job is kept.')) { var th = S.theme; ST[M] = newState(); S = ST[M]; S.theme = th; save(); fillSetup(); recalc(); layerSeg(); show('setup'); } };
+  $('reset').onclick = function () { if (confirm('Clear all ' + (M === 'dp' ? 'Dippings' : 'Cut / Fill') + ' readings, design and settings? The other job is kept.')) { var th = S.theme; ST[M] = M === 'cv' ? newCvState() : newState(); S = ST[M]; S.theme = th; save(); fillSetup(); recalc(); layerSeg(); show('setup'); } };
   ['width', 'length', 'bulking', 'truck'].forEach(function (k) { $(k).onchange = renderRes; });
 }
 window.__lb = { get S() { return S; }, calc: function () { recalc(); return R; }, csvText: csvText, addReadings: addReadings, buildExcel: buildExcel };
