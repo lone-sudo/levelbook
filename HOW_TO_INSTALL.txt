@@ -29,3 +29,10 @@ It pulls your repository, copies the new files in, commits and pushes. If it say
 
 NEW IN v7: a third job button, CULVERTS (beside Cut / Fill and Dippings). Tabs: LEVELS (TBM and CP levelling book), CULVERT (inputs for both methods and the side-by-side comparison), SHEET (field setting-out sheet), SAVE (Excel, backup).
 The calculation engine is tests/culvert.js. To run its 86 automated checks on your computer (needs Node.js): open PowerShell in the tests folder and run:  node t_culvert.js
+
+NEW IN v8:
+- Designs are saved on the phone. Upload a design once (Cut / Fill, Dippings or Culverts) and choose it from the "Saved designs" list in any job.
+- Culverts: one screen. Uses the loaded BSG design. Each peg has a side (Left / CL / Right) and a distance from the centreline, so left and right slopes can differ. Slopes and the Method B gradient come from the design and can be overwritten.
+- RLs and readings: type metres or millimetres (1837345 or 1837.345, 1500 or 1.5). Culverts, Cut / Fill and Dippings read one unit.
+- One TBM and up to 3 CPs per culvert. Start new section starts a new culvert.
+Tests: open PowerShell in the tests folder and run:  node t_culvert.js
