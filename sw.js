@@ -1,5 +1,5 @@
 /* Level Book service worker. Opens instantly from the phone's saved copy and refreshes it in the background when there is signal. */
-var CACHE = 'levelbook-v8';
+var CACHE = 'levelbook-v9';
 var FILES = ['./', 'index.html', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png'];
 self.addEventListener('install', function (e) {
   e.waitUntil(caches.open(CACHE).then(function (c) {

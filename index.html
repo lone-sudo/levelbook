@@ -88,6 +88,7 @@ body[data-m=cv] .m-lv,body[data-m=cv] .m-dp,body[data-m=cv] nav [data-t=setup],b
 <header><div id="ttl">Level book</div><div><span class="hint" id="ver" style="margin-right:12px"></span><button class="link" id="install" style="display:none;margin-right:14px">Install app</button><button class="link" id="theme">Dark</button></div></header>
 <div class="modebar"><button data-mode="lv">Cut / Fill</button><button data-mode="dp">Dippings</button><button data-mode="cv">Culverts</button></div>
 <div id="fileWarn" class="note" style="display:none;margin:0"></div>
+<div id="errBar" class="bad" style="display:none;margin:0;padding:8px 14px;font-size:12px"></div>
 <div id="updBar" class="note" style="display:none;margin:0"><b>A new version is ready.</b> <button class="link" id="updNow">Reload now</button></div>
 
 <section id="s-setup" class="on">
@@ -762,7 +763,7 @@ function colIdx(ref) { var s = /^[A-Z]+/.exec(ref)[0], n = 0; for (var i = 0; i 
 function unesc(s) { return s.replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&apos;/g, "'").replace(/&#(\d+);/g, function (_, d) { return String.fromCharCode(+d); }).replace(/&amp;/g, '&'); }
 /* Reads only what a design table needs: the first 3000 rows and 80 columns of each sheet. Engineers' files often carry
    hundreds of thousands of empty formatted cells; a full XML parse of those froze the phone, so they are skipped here. */
-async function readXlsx(buf) {
+async function readXlsx(buf, accept) {
   if (typeof DecompressionStream === 'undefined') throw new Error('This browser cannot open Excel files here. In Excel use Save As CSV, or copy the table and paste it.');
   var z = await unzip(buf), txt = async function (n, lim) { var d = await z.get(n, lim); return d ? utf8(d) : null; };
   var wb = await txt('xl/workbook.xml'); if (!wb) throw new Error('No workbook found in the file.');
@@ -771,7 +772,7 @@ async function readXlsx(buf) {
   var sst = [], ss = await txt('xl/sharedStrings.xml', 6000000);
   if (ss) { var sre = /<si\b[^>]*?(?:\/>|>([\s\S]*?)<\/si>)/g, mm; while ((mm = sre.exec(ss)) && sst.length < 200000) { var tx = '', tr = /<t\b[^>]*>([\s\S]*?)<\/t>/g, q; while ((q = tr.exec(mm[1] || ''))) tx += q[1]; sst.push(unesc(tx)); } }
   var sheets = []; wb.replace(/<sheet\b[^>]*>/g, function (t) { var nm = /\bname="([^"]*)"/.exec(t), id = /\br:id="([^"]*)"/.exec(t); sheets.push({ name: nm ? unesc(nm[1]) : 'Sheet', rid: id ? id[1] : null }); return t; });
-  var out = [];
+  var out = []; sheets.sort(function (a, b) { return (/design/i.test(b.name) ? 1 : 0) - (/design/i.test(a.name) ? 1 : 0); }); if (sheets.length > 12) sheets.length = 12;
   for (var s = 0; s < sheets.length; s++) {
     var tg = target[sheets[s].rid] || ('worksheets/sheet' + (s + 1) + '.xml'), path = tg.charAt(0) === '/' ? tg.slice(1) : 'xl/' + tg.replace(/^\.\//, ''), xml = await txt(path, 6000000); if (!xml) continue;
     var rows = [], rre = /<row\b([^>]*?)(?:\/>|>([\s\S]*?)<\/row>)/g, rm;
@@ -786,19 +787,22 @@ async function readXlsx(buf) {
       }
       while (rows.length < rn - 1) rows.push([]); rows[rn - 1] = arr;
     }
-    out.push({ name: sheets[s].name, rows: rows.map(function (r) { return r || []; }) });
+    var shx = { name: sheets[s].name, rows: rows.map(function (r) { return r || []; }) }; out.push(shx); if (accept && accept(shx)) break; shx.rows = []; rows = null; xml = null;
   }
   return out;
 }
 async function loadDesignFile(f) {
   LIBNAME = f.name.replace(/\.[^.]+$/, ''); var info = $('designInfo'); info.textContent = 'Reading ' + f.name + '...'; await new Promise(function (r) { setTimeout(r, 40); });
   try {
-    if (f.size > 30000000) throw new Error('That file is very large (over 30 MB). Open it in Excel, copy only the design table and paste it into the box above.');
+    if (f.size > 20000000) throw new Error('That file is very large (over 20 MB). Open it in Excel, copy only the design table and paste it into the box above.');
     var buf = await f.arrayBuffer(), head = new Uint8Array(buf.slice(0, 2)), isZip = head[0] === 0x50 && head[1] === 0x4b;
     if (/\.xls$/i.test(f.name) && !isZip) throw new Error('Old .xls files cannot be read. In Excel use Save As .xlsx or CSV.');
-    if (!isZip) { $('designText').value = utf8(new Uint8Array(buf.slice(0, 3000000))); applyDesign(); return; }
-    var sheets = await readXlsx(buf), order = sheets.slice().sort(function (a, b) { return (/design/i.test(b.name) ? 1 : 0) - (/design/i.test(a.name) ? 1 : 0); }), tried = [], hit = null;
-    for (var i = 0; i < order.length && !hit; i++) { try { var d = parseDesignRows(order[i].rows.map(function (r) { return r.map(function (c) { return String(c).trim(); }); })); hit = { sheet: order[i], d: d }; } catch (e) { tried.push(order[i].name); } }
+    var h8 = new Uint8Array(buf.slice(0, 4000)), bad = 0; for (var q = 0; q < h8.length; q++) if (h8[q] === 0 || (h8[q] < 9) || (h8[q] > 13 && h8[q] < 32)) bad++;
+    if (h8[0] === 0x25 && h8[1] === 0x50 && h8[2] === 0x44 && h8[3] === 0x46) throw new Error('This is a PDF. A PDF cannot be read here. Copy the table into the box, or save it as Excel (.xlsx) or CSV.');
+    if (!isZip && (h8[0] === 0xD0 && h8[1] === 0xCF || bad > h8.length * 0.02)) throw new Error('That file is not a text or Excel (.xlsx) file. Open it in Excel and use Save As .xlsx or CSV.');
+    if (!isZip) { $('designText').value = utf8(new Uint8Array(buf.slice(0, 600000))).split('\n').slice(0, 6000).join('\n'); applyDesign(); return; }
+    var tried = [], hit = null;
+    await readXlsx(buf, function (sh) { try { var d = parseDesignRows(sh.rows.map(function (r) { return r.map(function (c) { return String(c).trim(); }); })); hit = { sheet: sh, d: d }; return true; } catch (e) { tried.push(sh.name); return false; } });
     if (!hit) throw new Error('No design table found. Sheets looked at: ' + tried.join(', ') + '. The table needs a Station/Chainage column and a CL column, plus slopes or levels at 3 m left and right.');
     S.designText = 'Station\tSlope L\tCL\tSlope R\n' + hit.d.stations.map(function (d) { return d.m + '\t' + d.sl + '\t' + d.cl + '\t' + d.sr; }).join('\n'); $('designText').value = S.designText; S.stations = hit.d.stations; save();
     info.innerHTML = 'Sheet ' + hit.sheet.name + ': ' + hit.d.stations.length + ' stations, ' + fmtCh(hit.d.stations[0].m) + ' to ' + fmtCh(hit.d.stations[hit.d.stations.length - 1].m) + (hit.d.warnings.length ? '<div class="bad">' + hit.d.warnings.join('<br>') + '</div>' : '');
@@ -982,7 +986,7 @@ function shareXlsx() { readSetup(); var data = buildExcel(), name = stamp() + '_
   if (navigator.canShare && navigator.canShare({ files: [file] })) navigator.share({ files: [file], title: name }).then(marked).catch(function () {}); else { dl(name, data, type); marked(); } }
 
 /* ================= DIPPINGS: peg markings and design dipping targets ================= */
-var APP_VERSION = 'v8', DIPSRC = 'rd', DIPT = 'tape';
+var APP_VERSION = 'v9', DIPSRC = 'rd', DIPT = 'tape';
 function curHi() { recalc(); var h = null, lp = 0; R.rows.forEach(function (o) { if (o.hi !== null) h = o.hi; if (o.loop) lp = o.loop; }); return { hi: h, loop: lp }; }
 function dipLoops() {   // one summary per levelling run; distance for k*sqrt(km) comes from the pegs (a dippings job has no chainage readings)
   recalc(); var s = S.setup, L = {}, order = [];
@@ -1130,6 +1134,8 @@ function updateApp() {   // clears the saved app files only; readings and settin
   if (window.caches) p.push(caches.keys().then(function (ks) { return Promise.all(ks.map(function (k) { return caches.delete(k); })); }));
   Promise.all(p).then(go, go);
 }
+window.addEventListener('error', function (e) { var b = document.getElementById('errBar'); if (b) { b.style.display = 'block'; b.textContent = 'Problem: ' + (e.message || 'unknown') + ' (' + APP_VERSION + '). Please send me this message.'; } });
+window.addEventListener('unhandledrejection', function (e) { var b = document.getElementById('errBar'); if (b) { b.style.display = 'block'; b.textContent = 'Problem: ' + ((e.reason && e.reason.message) || 'unknown') + ' (' + APP_VERSION + '). Please send me this message.'; } });
 function pwa() {
   var web = /^https?:$/.test(location.protocol), had = !!(navigator.serviceWorker && navigator.serviceWorker.controller);
   $('ver').textContent = APP_VERSION; $('ver2').textContent = APP_VERSION; if (!web) $('updBox').style.display = 'none';
@@ -1159,10 +1165,13 @@ function cvRes() { var bk = cvBook(cvRowsFrom(S.cv)), st = (S.stations && S.stat
 function cvSetupsTxt(bk) { return bk.setups.length ? bk.setups.map(function (u) { return cvEsc(u.label); }).join('<br>') + (bk.checks[0] && bk.checks[0].n ? '<br>Arithmetic check: ' + (bk.checks[0].ok ? 'OK' : 'CHECK') : '') : 'Type the TBM RL and the BS to get the HI.'; }
 function cvSetupsLive() { var e = $('cvSetups'); if (e) e.innerHTML = cvSetupsTxt(cvBook(cvRowsFrom(S.cv))); }
 
+var CVDMSG = '';
 function cvDesignCard() {
   var st = S.stations || [], h = '<details class="cvd" open><summary>Design (BSG)</summary>';
   h += '<label>Saved designs<select data-lib="1"><option value="">' + (LIB.length ? 'Choose a saved design...' : 'None saved yet') + '</option>' + LIB.map(function (x) { return '<option value="' + x.id + '"' + (x.text === S.designText ? ' selected' : '') + '>' + cvEsc(x.name) + ' (' + x.n + ' stations)</option>'; }).join('') + '</select></label>';
   h += '<label>Upload a design (Excel, CSV or text)<input type="file" id="cvDesignFile" accept=".xlsx,.csv,.txt,.tsv"></label>';
+  h += '<details class="cvd2"' + (st.length ? '' : ' open') + '><summary>Or paste the design table (no file needed)</summary><textarea id="cvPaste" rows="5" placeholder="Station, Slope L, CL, Slope R. One row per line."></textarea><button class="btn ghost" data-cvpaste="1">Load the pasted design</button></details>';
+  if (CVDMSG) h += '<div class="' + (/could not|cannot|not a |no design|very large|pdf|problem/i.test(CVDMSG) ? 'bad' : 'hint') + '">' + cvEsc(CVDMSG) + '</div>';
   h += '<div class="hint">' + (st.length ? st.length + ' stations loaded, ' + fmtCh(st[0].m) + ' to ' + fmtCh(st[st.length - 1].m) + '. Every upload is saved here for all three jobs.' : 'No design loaded. Method A needs one, or you can type the levels yourself.') + '</div></details>';
   return h; }
 function cvLevelsCard(bk) {
@@ -1274,11 +1283,12 @@ function cvExcel() {
 function cvInput(e) { var t = e.target, p = t.getAttribute && t.getAttribute('data-cv'); if (!p || M !== 'cv' || t.tagName === 'SELECT') return; cvSet(p, t.value);
   var sp = t.parentNode && t.parentNode.querySelector && t.parentNode.querySelector('.u'); if (sp) sp.textContent = cvEcho(t.value, t.getAttribute('data-unit')); save(); cvSetupsLive(); cvLive(); }
 function cvChange(e) { if (M !== 'cv') return; var t = e.target;
-  if (t.id === 'cvDesignFile') { var f = t.files && t.files[0]; if (f) loadDesignFile(f).then(function () { renderCvc(); }); return; }
+  if (t.id === 'cvDesignFile') { var f = t.files && t.files[0]; if (f) { CVDMSG = 'Reading ' + f.name + '...'; renderCvc(); loadDesignFile(f).then(function () { CVDMSG = ($('designInfo').innerText || '').trim(); renderCvc(); }); } return; }
   if (t.getAttribute && t.getAttribute('data-lib')) { if (t.value) libUse(t.value); return; }
   var p = t.getAttribute && t.getAttribute('data-cv'); if (!p || t.tagName !== 'SELECT') return; cvSet(p, t.value); save(); cvRerender(); }
 function cvClick(e) { if (M !== 'cv') return; var tg = e.target, b = tg.closest && tg.closest('[data-cvset]');
   if (b) { var a = b.getAttribute('data-cvset').split('|'); cvSet(a[0], a[1]); save(); cvRerender(); return; }
+  if (tg.closest && tg.closest('[data-cvpaste]')) { var pt = $('cvPaste').value; if (!pt.trim()) { CVDMSG = 'Paste the table first.'; renderCvc(); return; } $('designText').value = pt.split('\n').slice(0, 6000).join('\n'); applyDesign(); CVDMSG = ($('designInfo').innerText || '').trim(); renderCvc(); return; }
   if (tg.closest && tg.closest('[data-cvadd]')) { if (S.cv.cps.length < 3) S.cv.cps.push({ fs: '', bs: '' }); save(); renderCvc(); return; }
   if (tg.closest && tg.closest('[data-cvdel]')) { S.cv.cps.pop(); save(); renderCvc(); return; }
   var g = tg.closest && tg.closest('[data-go]'); if (g) show(g.getAttribute('data-go')); }

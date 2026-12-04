@@ -36,3 +36,5 @@ NEW IN v8:
 - RLs and readings: type metres or millimetres (1837345 or 1837.345, 1500 or 1.5). Culverts, Cut / Fill and Dippings read one unit.
 - One TBM and up to 3 CPs per culvert. Start new section starts a new culvert.
 Tests: open PowerShell in the tests folder and run:  node t_culvert.js
+
+NEW IN v9: safer design upload. PDF, old .xls and other non-text files are refused with a message instead of being read. Large Excel files are read one sheet at a time (the sheet named DESIGN first). Culverts has a "paste the design table" box. A red bar at the top shows any error message with the version number.
