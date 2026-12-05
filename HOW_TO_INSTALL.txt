@@ -38,3 +38,10 @@ NEW IN v8:
 Tests: open PowerShell in the tests folder and run:  node t_culvert.js
 
 NEW IN v9: safer design upload. PDF, old .xls and other non-text files are refused with a message instead of being read. Large Excel files are read one sheet at a time (the sheet named DESIGN first). Culverts has a "paste the design table" box. A red bar at the top shows any error message with the version number.
+
+NEW IN v10 (Culverts):
+- Design method: type only the inlet chainage and its side (Left / Right). The BSG design level, the road design gradient and whether the road goes uphill or downhill are read automatically.
+- The road design gradient (information) and the actual culvert gradient are shown separately. The culvert gradient is yours to type; it is taken from the road design only when the road falls the same way the water flows, and the screen says so.
+- Across the road: the outlet is on the opposite side at the same chainage. Along the road: the outlet is one barrel length further along the flow. The outlet is worked from the inlet and the culvert gradient, so the road gradient is not counted twice.
+- Record this culvert keeps the last three culverts and checks the new level against them (road design, flow direction and your chosen gradient).
+- Method B (previous culvert) is used only when you choose it. You can pick the previous culvert from the record.

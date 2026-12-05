@@ -74,6 +74,7 @@ body[data-m=lv] nav [data-t=dip],body[data-m=dp] nav [data-t=res]{display:none}
 body:not([data-m=cv]) .m-cv,body:not([data-m=cv]) nav [data-t=cvl],body:not([data-m=cv]) nav [data-t=cvc],body:not([data-m=cv]) nav [data-t=cvs]{display:none!important}
 body[data-m=cv] .m-lv,body[data-m=cv] .m-dp,body[data-m=cv] nav [data-t=setup],body[data-m=cv] nav [data-t=entry],body[data-m=cv] nav [data-t=dip],body[data-m=cv] nav [data-t=log],body[data-m=cv] nav [data-t=res]{display:none!important}
 .cvt td:first-child{white-space:normal}.cvbig{font:700 20px/1.2 var(--mono)}
+.cvbox{background:var(--panel);border:1px solid var(--line);padding:6px 8px;margin:6px 0;font-size:12px;line-height:1.5}.cvbox2{border-left:4px solid var(--accent)}
 .cvg2{display:grid;grid-template-columns:1fr 1fr;gap:6px}.cvg3{display:grid;grid-template-columns:1.3fr 1fr 1fr;gap:6px}
 .cvd{border:1px solid var(--line);padding:4px 10px 8px;margin:8px 0}.cvd>summary{font-weight:700;cursor:pointer;padding:6px 0}.cvd2{margin:8px 0}.cvd2>summary{cursor:pointer;color:var(--mute);font-size:12px}
 #s-cvc label{font-size:11px;margin:5px 0 1px}#s-cvc input,#s-cvc select{padding:7px 8px;font-size:15px}.u{color:var(--accent);font-weight:600;margin-left:4px}.cpl{padding-top:22px;font-weight:700}
@@ -615,95 +616,137 @@ function cvRowsFrom(c) {   // one TBM and up to three CPs -> levelling book rows
   return rows; }
 
 function cvDefaults() {
-  return { name: '', method: 'A', orient: 'across', length: '', cg: '0', cdir: 'down', ref: 'bottom', bed: '0', adj: '475', height: '850', sl: '0', sr: '0', inRl: '',
+  return { name: '', method: 'A', orient: 'across', ch: '', side: 'L', off: '', flow: 'inc', length: '', cg: '', ref: 'bottom', bed: '0', adj: '475', height: '850', inRl: '',
     slL: '', slR: '', tbm: { name: '', rl: '', bs: '' }, cps: [],
-    p1: { ch: '', side: 'C', off: '', hiSel: '', hiMan: '' }, p2: { ch: '', side: 'C', off: '', hiSel: '', hiMan: '' },
+    p1: { hiSel: '', hiMan: '' }, p2: { hiSel: '', hiMan: '' },
     a: { src: 'design', ch1: '', rl1: '', ch2: '', rl2: '' },
-    b: { prevCh: '', mode: 'rl', prevRl: '', prevStaff: '', prevHiSel: '', prevHiMan: '', dist: '', grad: '', gdir: '' } };
+    b: { prevCh: '', mode: 'rl', prevRl: '', prevStaff: '', prevHiSel: '', prevHiMan: '', dist: '', grad: '', gdir: '', pick: '', pickEnd: 'out' }, hist: [] };
 }
 
-/* Both methods for the same culvert. c = culvert settings (see cvDefaults), setups = cvBook(...).setups. */
+var CV_EDGE = 4.5;   // m from the centreline: the outer design position (4.5L / 4.5R) used when only a side is given
+function cvDir(d) { return Math.abs(d) < 0.0005 ? 'level' : (d > 0 ? 'up' : 'down'); }   // d = change in level in metres in the direction of increasing chainage
+function cvRoad(st, ch, side, off, ov) {   // the road design gradient around a chainage, on a side: the design segment that holds the chainage
+  var p = cvPair(st, ch); if (!p) return null; var l1 = cvLevelAtStation(p[0], side, off, ov), l2 = cvLevelAtStation(p[1], side, off, ov), dm = p[1].m - p[0].m; if (!dm) return null;
+  return { m1: p[0].m, m2: p[1].m, rl1: l1, rl2: l2, grad: (l2 - l1) / dm * 100, dir: cvDir(l2 - l1) }; }
+/* Where the two ends are. Across the road: same chainage, opposite sides. Along the road: same side, the outlet is one barrel length further along the flow. */
+function cvGeometry(orient, ch, side, off, flow, len) {
+  if (orient === 'across') return [{ n: 1, role: 'Inlet', ch: ch, side: side, off: off }, { n: 2, role: 'Outlet', ch: ch, side: side === 'L' ? 'R' : 'L', off: off }];
+  return [{ n: 1, role: 'Inlet', ch: ch, side: side, off: off }, { n: 2, role: 'Outlet', ch: (ch === null || len === null) ? null : ch + (flow === 'dec' ? -len : len), side: side, off: off }]; }
+function cvPos(g) { return (g.side === 'L' ? 'Left ' : 'Right ') + g.off + ' m'; }
+function cvDirTxt(d) { return d === 'down' ? 'downhill' : d === 'up' ? 'uphill' : 'level'; }
+
+/* Both methods for the same culvert. c = culvert settings (see cvDefaults), setups = cvBook(...).setups, stations = the loaded BSG design.
+   The chainage and side are those of the INLET end. The outlet is always worked from the inlet and the culvert's own gradient over its barrel length,
+   never from the road design again, so the road gradient and the culvert gradient are not counted twice. */
 function cvCompute(c, setups, stations) {
   var N = cvNum, W = [], res = { A: null, B: null, compare: null, warnings: W, common: {} };
-  var orient = c.orient === 'along' ? 'along' : 'across';
-  var adj = cvRd(c.adj), ht = cvRd(c.height), bed = cvRd(c.bed), len = N(c.length), cg = N(c.cg);
-  adj = adj === null ? null : adj / 1000; ht = ht === null ? null : ht / 1000; bed = (bed === null ? 0 : bed) / 1000;
-  var common = [];
-  if (cg === null) cg = 0; if (cg < 0) common.push('Type the culvert gradient as a positive number and choose the direction.');
-  var fall = (len === null || len < 0) ? null : (c.cdir === 'up' ? 1 : -1) * cvGradDiff(cg, len);   // level change from Peg 1 to Peg 2
+  var orient = c.orient === 'along' ? 'along' : 'across', flow = c.flow === 'dec' ? 'dec' : 'inc', side = c.side === 'R' ? 'R' : 'L';
+  var adj = cvRd(c.adj), ht = cvRd(c.height), bed = cvRd(c.bed), len = N(c.length), ch = cvCh(c.ch), offIn = N(c.off), off = offIn === null ? CV_EDGE : Math.abs(offIn);
+  adj = adj === null ? null : adj / 1000; ht = ht === null ? null : ht / 1000; bed = (bed === null ? 0 : bed) / 1000; if (len !== null && len < 0) len = null;
+  var geom = cvGeometry(orient, ch, side, off, flow, len), P = [c.p1, c.p2];
   var hiOf = function (sel, man) { return cvHiOf(sel, man, setups); };
   var hiTxt = function (sel, man) { var h = hiOf(sel, man); if (h === null) return 'not chosen'; return (sel === 'manual' ? 'typed' : sel ? sel : 'latest setup') + ', HI ' + cvF3(h); };
-  var P = [c.p1, c.p2], hi = [hiOf(c.p1.hiSel, c.p1.hiMan), hiOf(c.p2.hiSel, c.p2.hiMan)], chn = [cvCh(c.p1.ch), cvCh(c.p2.ch)];
-  if (orient === 'across' && chn[0] !== null && chn[1] !== null && chn[0] !== chn[1]) W.push('Across the road: both pegs are normally at the same chainage. They are different here, so each peg uses its own chainage.');
+  var hi = [hiOf(P[0].hiSel, P[0].hiMan), hiOf(P[1].hiSel, P[1].hiMan)];
+  var useDesign = !!(stations && stations.length >= 2 && c.a.src !== 'typed'), ov = side === 'L' ? N(c.slL) : N(c.slR);
+  var ch1 = cvCh(c.a.ch1), ch2 = cvCh(c.a.ch2), rl1 = cvLevel(c.a.rl1), rl2 = cvLevel(c.a.rl2), road = null, designRl = null, dsi = null;
+  if (ch !== null) {
+    if (useDesign) { dsi = cvDesignAt(stations, ch, side, off, ov); if (!dsi.error) { designRl = dsi.rl; road = cvRoad(stations, ch, side, off, ov); } }
+    else if (ch1 !== null && ch2 !== null && rl1 !== null && rl2 !== null && ch1 !== ch2) { dsi = cvInterp(ch1, rl1, ch2, rl2, ch); designRl = dsi.rl; var dg = (rl2 - rl1) / (ch2 - ch1); road = { m1: Math.min(ch1, ch2), m2: Math.max(ch1, ch2), rl1: rl1, rl2: rl2, grad: dg * 100, dir: Math.abs(rl2 - rl1) < 0.0005 ? 'level' : (dg > 0 ? 'up' : 'down') }; }
+    if (dsi && dsi.extrap) W.push('The design RL at ' + cvFmtCh(ch) + ' is EXTRAPOLATED: it is ' + (dsi.extrap === 'before' ? 'before' : 'after') + ' the design stations used. Check it.');
+  }
+  /* the culvert's own gradient: typed, or the road design gradient only when it falls the same way as the water flows */
+  var cgT = N(c.cg), cg = { used: null, source: null, msg: '' };
+  if (cgT !== null) { if (cgT < 0) cg.msg = 'Type the culvert gradient as a positive number. It falls in the direction of flow.'; else { cg.used = cgT; cg.source = 'typed'; } }
+  else if (road) {
+    if (orient === 'across') cg.msg = 'The road design gradient runs along the road. It is not the fall of a culvert across the road. Type the culvert gradient.';
+    else if (road.dir === 'level') cg.msg = 'The road design is level here. Type the culvert gradient.';
+    else if ((flow === 'inc') !== (road.dir === 'down')) cg.msg = 'The road design ' + (road.dir === 'down' ? 'falls towards higher' : 'rises towards higher') + ' chainage, the opposite way to the flow, so it cannot be the culvert gradient. Type the culvert gradient.';
+    else { cg.used = Math.abs(road.grad); cg.source = 'design'; } }
+  else cg.msg = 'Type the culvert gradient.';
+  var fall = (cg.used !== null && len !== null) ? cg.used / 100 * len : null;
+  res.common = { orient: orient, flow: flow, side: side, off: off, ch: ch, len: len, geom: geom, designRl: designRl, road: road, cg: cg, fall: fall, extrap: dsi && dsi.extrap ? dsi.extrap : null };
+  var common = [];
+  if (ch === null) common.push('Type the chainage of the inlet end.');
+  if (len === null) common.push('Type the culvert barrel length.');
+  if (cg.used === null) common.push(cg.msg || 'Type the culvert gradient.');
+  var pegSteps = function (i, M) { var g = geom[i]; return 'Position: ' + g.role.toLowerCase() + ', ' + cvPos(g) + ' at ' + cvFmtCh(g.ch); };
   var finish = function (M, label) {
     M.pegs.forEach(function (p, i) {
       p.hi = hi[i]; p.hiTxt = hiTxt(P[i].hiSel, P[i].hiMan); p.staff = hi[i] === null ? null : cvStaff(hi[i], p.target);
-      if (p.staff === null) W.push(label + ' Peg ' + (i + 1) + ': choose the instrument setup (HI) to get the staff reading.');
+      if (p.staff === null) W.push(label + ' ' + p.role + ': choose the instrument setup (HI) to get the staff reading.');
       else { p.steps.push('Staff reading = HI ' + cvF3(hi[i]) + ' - target ' + cvF3(p.target) + ' = ' + cvF3(p.staff) + ' m (' + cvMm(p.staff) + ' mm)');
-        if (p.staff < 0) W.push(label + ' Peg ' + (i + 1) + ': the staff reading is negative, so the target is above the instrument. Raise the instrument.');
-        if (p.staff > 5) W.push(label + ' Peg ' + (i + 1) + ': the staff reading is over 5 m. Check the HI and the target.'); }
-    });
+        if (p.staff < 0) W.push(label + ' ' + p.role + ': the staff reading is negative, so the target is above the instrument. Raise the instrument.');
+        if (p.staff > 5) W.push(label + ' ' + p.role + ': the staff reading is over 5 m. Check the HI and the target.'); } });
   };
-  /* ---- Method A: road design levels ---- */
-  var A = { ok: false, errors: common.slice(), pegs: [] }; res.A = A;
-  var useDesign = !!(stations && stations.length >= 2 && c.a.src !== 'typed'), side = [c.p1.side || 'C', c.p2.side || 'C'], offs = [Math.abs(N(c.p1.off) || 0), Math.abs(N(c.p2.off) || 0)], ov = [side[0] === 'L' ? N(c.slL) : side[0] === 'R' ? N(c.slR) : null, side[1] === 'L' ? N(c.slL) : side[1] === 'R' ? N(c.slR) : null];
-  var ch1 = cvCh(c.a.ch1), ch2 = cvCh(c.a.ch2), rl1 = cvLevel(c.a.rl1), rl2 = cvLevel(c.a.rl2); A.useDesign = useDesign;
-  if (!useDesign) { if (ch1 === null || ch2 === null || rl1 === null || rl2 === null) A.errors.push('Load a design, or type the previous and next chainage and their design RLs.');
-    else if (ch1 === ch2) A.errors.push('The previous and next chainage are the same, so the road gradient cannot be worked out.'); }
+  var outletSteps = function (inl) { return ['Culvert gradient ' + (Math.round(cg.used * 1000) / 1000) + '% (' + (cg.source === 'design' ? 'from the road design' : 'typed') + ') x barrel length ' + len + ' m = ' + cvF3(fall) + ' m fall from inlet to outlet', 'Outlet target = ' + cvF3(inl) + ' - ' + cvF3(fall) + ' = ' + cvF3(inl - fall)]; };
+  /* ---- Method A: BSG design ---- */
+  var A = { ok: false, errors: common.slice(), pegs: [], useDesign: useDesign }; res.A = A;
+  if (!useDesign) { if (ch1 === null || ch2 === null || rl1 === null || rl2 === null) A.errors.push('Load a design, or type the previous and next chainage and their design RLs.'); else if (ch1 === ch2) A.errors.push('The previous and next chainage are the same, so the road gradient cannot be worked out.'); }
+  else if (ch !== null && designRl === null) A.errors.push('No design at this chainage.');
   if (adj === null || ht === null) A.errors.push('Type the finished road adjustment and the culvert height.');
-  if (chn[0] === null || chn[1] === null) A.errors.push('Type the chainage of both pegs.');
-  if (orient === 'across' && fall === null) A.errors.push('Type the culvert length (it sets how far Peg 2 is below Peg 1).');
   if (!A.errors.length) {
-    for (var i = 0; i < 2; i++) {
-      var st = [], d, ip, a1 = ch1, a2 = ch2, b1 = rl1, b2 = rl2;
-      if (useDesign) { ip = cvDesignAt(stations, chn[i], side[i], offs[i], ov[i]); a1 = ip.st1; a2 = ip.st2; b1 = ip.lv1; b2 = ip.lv2;
-        if (side[i] !== 'C' && !offs[i]) W.push('Method A Peg ' + (i + 1) + ': type the distance from the centreline. It is taken as 0 m (the centreline level) for now.');
-        st.push('Position: ' + (side[i] === 'L' ? 'left ' + offs[i] + ' m' : side[i] === 'R' ? 'right ' + offs[i] + ' m' : 'centreline') + (ov[i] !== null ? ', slope typed ' + ov[i] + '% falling away' : ''));
-      } else ip = cvInterp(ch1, rl1, ch2, rl2, chn[i]);
-      d = ip.rl;
-      st.push('Design RL = ' + cvF3(b1) + ' + ((' + cvF3(b2) + ' - ' + cvF3(b1) + ') x (' + cvFmtCh(chn[i]) + ' - ' + cvFmtCh(a1) + ') / (' + cvFmtCh(a2) + ' - ' + cvFmtCh(a1) + ')) = ' + cvF3(d));
-      if (ip.extrap) W.push('Method A Peg ' + (i + 1) + ' at ' + cvFmtCh(chn[i]) + ' is ' + (ip.extrap === 'before' ? 'before' : 'after') + ' the known chainages (' + cvFmtCh(Math.min(a1, a2)) + ' to ' + cvFmtCh(Math.max(a1, a2)) + '). The design RL is EXTRAPOLATED; check it.');
-      var off = useDesign ? 0 : (N(P[i].off) || 0);
-      if (orient === 'across' && off !== 0) { var sl = N(off < 0 ? c.sl : c.sr) || 0, eff = -(sl / 100) * Math.abs(off); d += eff; st.push('Crossfall: ' + (off < 0 ? 'left' : 'right') + ' ' + Math.abs(off) + ' m at ' + sl + '% falling away = ' + cvF3(eff) + ' m, design RL at the peg = ' + cvF3(d)); }
-      var t = cvTarget(d, adj, ht, c.ref, bed);
-      st.push('Target ' + (c.ref === 'internal' ? 'internal invert' : 'bottom of culvert') + ' = ' + cvF3(d) + ' + ' + cvF3(adj) + ' - ' + cvF3(ht) + (c.ref === 'internal' ? ' + bed ' + cvF3(bed) : '') + ' = ' + cvF3(t));
-      if (orient === 'across' && i === 1) { t += fall; st.push('Culvert fall: ' + cg + '% x ' + len + ' m = ' + cvF3(Math.abs(fall)) + ' m ' + (fall <= 0 ? 'lower' : 'higher') + ' than Peg 1, target = ' + cvF3(t)); }
-      A.pegs.push({ n: i + 1, ch: chn[i], design: d, extrap: ip.extrap, target: t, steps: st, side: side[i], off: offs[i], pos: (side[i] === 'L' ? 'Left ' + offs[i] + ' m' : side[i] === 'R' ? 'Right ' + offs[i] + ' m' : 'Centreline') });
-    }
-    A.ok = true; finish(A, 'Method A');
-  }
-  /* ---- Method B: previous culvert and gradient ---- */
+    var st = [pegSteps(0)];
+    if (useDesign) { st.push('Design RL (BSG) at ' + cvFmtCh(ch) + ', ' + cvPos(geom[0]) + (ov !== null ? ' (slope typed ' + ov + '%)' : '') + ': stations ' + cvFmtCh(dsi.st1) + ' (' + cvF3(dsi.lv1) + ') and ' + cvFmtCh(dsi.st2) + ' (' + cvF3(dsi.lv2) + ') = ' + cvF3(designRl)); }
+    else st.push('Design RL = ' + cvF3(rl1) + ' + ((' + cvF3(rl2) + ' - ' + cvF3(rl1) + ') x (' + cvFmtCh(ch) + ' - ' + cvFmtCh(ch1) + ') / (' + cvFmtCh(ch2) + ' - ' + cvFmtCh(ch1) + ')) = ' + cvF3(designRl));
+    if (road) st.push('Road design gradient here: ' + (Math.round(Math.abs(road.grad) * 1000) / 1000) + '% ' + cvDirTxt(road.dir) + ' towards higher chainage (information only)');
+    var t1 = cvTarget(designRl, adj, ht, c.ref, bed); st.push('Inlet target ' + (c.ref === 'internal' ? 'internal invert' : 'bottom of culvert') + ' = ' + cvF3(designRl) + ' + ' + cvF3(adj) + ' - ' + cvF3(ht) + (c.ref === 'internal' ? ' + bed ' + cvF3(bed) : '') + ' = ' + cvF3(t1));
+    A.pegs.push({ n: 1, role: 'Inlet', ch: ch, side: geom[0].side, off: off, pos: cvPos(geom[0]), design: designRl, extrap: dsi.extrap || null, target: t1, steps: st });
+    var so = [pegSteps(1)].concat(outletSteps(t1));
+    if (useDesign && geom[1].ch !== null) { var d2 = cvDesignAt(stations, geom[1].ch, geom[1].side, off, geom[1].side === 'L' ? N(c.slL) : N(c.slR)); if (!d2.error) { var t2 = cvTarget(d2.rl, adj, ht, c.ref, bed); so.push('For information: the design at the outlet position would give ' + cvF3(t2) + ', the culvert fall gives ' + cvF3(t1 - fall) + ' (' + cvMm(Math.abs(t2 - (t1 - fall))) + ' mm apart). The culvert fall is used, so the road gradient is not counted twice.'); } }
+    A.pegs.push({ n: 2, role: 'Outlet', ch: geom[1].ch, side: geom[1].side, off: off, pos: cvPos(geom[1]), design: null, extrap: null, target: t1 - fall, steps: so });
+    A.ok = true; finish(A, 'Method A'); }
+  /* ---- Method B: previous culvert and the gradient between the culverts (only when chosen) ---- */
   var B = { ok: false, errors: common.slice(), pegs: [] }; res.B = B; var b = c.b, bst = [], prevRl = null;
   if (b.mode === 'staff') { var ph = hiOf(b.prevHiSel, b.prevHiMan), ps = cvRd(b.prevStaff);
     if (ph === null || ps === null) B.errors.push('Choose the previous culvert\'s HI and type its staff reading (mm).'); else { prevRl = ph - ps / 1000; bst.push('Previous invert RL = previous HI ' + cvF3(ph) + ' - staff ' + cvF3(ps / 1000) + ' = ' + cvF3(prevRl)); } }
   else { prevRl = cvLevel(b.prevRl); if (prevRl === null) B.errors.push('Type the previous culvert invert RL.'); }
-  var gr = N(b.grad), dist = N(b.dist), pc = cvCh(b.prevCh), info = { designSlope: null, designDir: null, slopeUsed: null, dirUsed: null, fromDesign: false }; B.info = info;
-  if (stations && stations.length >= 2 && pc !== null && chn[0] !== null && pc !== chn[0]) {   // the road's own gradient between the two culverts, on the peg's side
-    var d1 = cvDesignAt(stations, pc, side[0], offs[0], ov[0]), d2 = cvDesignAt(stations, chn[0], side[0], offs[0], ov[0]);
-    if (!d1.error && !d2.error) { info.designSlope = Math.abs(d2.rl - d1.rl) / Math.abs(chn[0] - pc) * 100; info.designDir = d2.rl < d1.rl ? 'down' : 'up'; if (d1.extrap || d2.extrap) W.push('Method B: the design gradient is extrapolated beyond the design table; check it.'); } }
+  var gr = N(b.grad), dist = N(b.dist), pc = cvCh(b.prevCh), info = { designSlope: null, designDir: null, slopeUsed: null, dirUsed: null, fromDesign: false, dist: null }; B.info = info;
+  if (stations && stations.length >= 2 && pc !== null && ch !== null && pc !== ch) {   // the road's own gradient between the two culverts, on the inlet's side
+    var d1 = cvDesignAt(stations, pc, side, off, ov), d3 = cvDesignAt(stations, ch, side, off, ov);
+    if (!d1.error && !d3.error) { var sg2 = (d3.rl - d1.rl) / (ch - pc); info.designSlope = Math.abs(sg2) * 100; info.designDir = cvDir((d3.rl - d1.rl) * (ch > pc ? 1 : -1)) === 'level' ? 'level' : (d3.rl < d1.rl ? 'down' : 'up'); if (d1.extrap || d3.extrap) W.push('Method B: the design gradient is extrapolated beyond the design table; check it.'); } }
   if (gr === null && info.designSlope !== null) { gr = info.designSlope; info.fromDesign = true; }
-  info.slopeUsed = gr; var gdir = (b.gdir === 'up' || b.gdir === 'down') ? b.gdir : info.designDir; info.dirUsed = gdir;
+  info.slopeUsed = gr; var gdir = (b.gdir === 'up' || b.gdir === 'down') ? b.gdir : (info.designDir === 'level' ? null : info.designDir); info.dirUsed = gdir;
   if (gr === null) B.errors.push('Type the gradient between the culverts (%), or load a design.'); else if (gr < 0) B.errors.push('Type the gradient as a positive number and choose uphill or downhill.');
-  if (gdir === null) B.errors.push('Choose uphill or downhill.');
-  if (dist === null) { if (pc !== null && chn[0] !== null) { dist = Math.abs(chn[0] - pc); bst.push('Distance between the culverts taken from the chainages: ' + dist + ' m'); } else B.errors.push('Type the distance between the culverts.'); }
-  if (dist !== null && dist < 0) B.errors.push('The distance cannot be negative.');
-  if (chn[0] === null || chn[1] === null) B.errors.push('Type the chainage of both pegs.');
-  if (fall === null) B.errors.push('Type the culvert length (it sets how far Peg 2 is from Peg 1).');
+  if (gdir === null) B.errors.push('Choose uphill or downhill for the gradient between the culverts.');
+  if (dist === null) { if (pc !== null && ch !== null) { dist = Math.abs(ch - pc); bst.push('Distance between the culverts taken from the chainages: ' + dist + ' m'); } else B.errors.push('Type the distance between the culverts (not the barrel length).'); }
+  if (dist !== null && dist < 0) B.errors.push('The distance cannot be negative.'); info.dist = dist;
   if (!B.errors.length && prevRl !== null) {
     var diff = cvGradDiff(gr, dist), nw = cvTransfer(prevRl, gr, dist, gdir);
-    bst.push('Gradient ' + (Math.round(gr * 1000) / 1000) + '%' + (info.fromDesign ? ' (from the design)' : ' (typed)') + '. Level difference = (' + (Math.round(gr * 1000) / 1000) + ' / 100) x ' + dist + ' m = ' + cvF3(diff) + ' m (' + cvMm(diff) + ' mm)');
-    bst.push('New culvert (Peg 1) = ' + cvF3(prevRl) + (gdir === 'up' ? ' + ' : ' - ') + cvF3(diff) + ' = ' + cvF3(nw) + '  (' + (gdir === 'up' ? 'uphill' : 'downhill') + ')');
-    for (var j = 0; j < 2; j++) { var tj = j === 0 ? nw : nw + fall, sj = bst.slice();
-      if (j === 1) sj.push('Culvert fall: ' + cg + '% x ' + len + ' m = ' + cvF3(Math.abs(fall)) + ' m ' + (fall <= 0 ? 'lower' : 'higher') + ' than Peg 1, target = ' + cvF3(tj));
-      B.pegs.push({ n: j + 1, ch: chn[j], design: null, extrap: null, target: tj, steps: sj, side: side[j], off: offs[j], pos: (side[j] === 'L' ? 'Left ' + offs[j] + ' m' : side[j] === 'R' ? 'Right ' + offs[j] + ' m' : 'Centreline') }); }
-    B.ok = true; finish(B, 'Method B');
-  }
-  /* ---- comparison: no tolerance, no winner ---- */
+    bst.push('Gradient between the culverts ' + (Math.round(gr * 1000) / 1000) + '%' + (info.fromDesign ? ' (from the design)' : ' (typed)') + '. Level difference = (' + (Math.round(gr * 1000) / 1000) + ' / 100) x ' + dist + ' m = ' + cvF3(diff) + ' m (' + cvMm(diff) + ' mm)');
+    bst.push('New culvert inlet = ' + cvF3(prevRl) + (gdir === 'up' ? ' + ' : ' - ') + cvF3(diff) + ' = ' + cvF3(nw) + '  (' + (gdir === 'up' ? 'uphill' : 'downhill') + ')');
+    B.pegs.push({ n: 1, role: 'Inlet', ch: ch, side: geom[0].side, off: off, pos: cvPos(geom[0]), design: null, extrap: null, target: nw, steps: [pegSteps(0)].concat(bst) });
+    B.pegs.push({ n: 2, role: 'Outlet', ch: geom[1].ch, side: geom[1].side, off: off, pos: cvPos(geom[1]), design: null, extrap: null, target: nw - fall, steps: [pegSteps(1)].concat(outletSteps(nw)) });
+    B.ok = true; finish(B, 'Method B'); }
   if (A.ok && B.ok) res.compare = A.pegs.map(function (p, i) { var q = B.pegs[i], d = p.target - q.target; return { n: i + 1, a: p.target, b: q.target, diff: d, mm: Math.abs(d) * 1000, higher: Math.abs(d) < 1e-9 ? 'equal' : (d > 0 ? 'A' : 'B') }; });
   return res;
 }
 
-if (false) module.exports = { cvNum: cvNum, cvCh: cvCh, cvFmtCh: cvFmtCh, cvF3: cvF3, cvInterp: cvInterp, cvTarget: cvTarget, cvGradDiff: cvGradDiff, cvTransfer: cvTransfer, cvStaff: cvStaff, cvEnds: cvEnds, cvHiOf: cvHiOf, cvLevel: cvLevel, cvRd: cvRd, cvDesignAt: cvDesignAt, cvSlopeAt: cvSlopeAt, cvRowsFrom: cvRowsFrom, cvBook: cvBook, cvDefaults: cvDefaults, cvCompute: cvCompute };
+/* ---- the record of the last three culverts, and the continuity check ---- */
+function cvMakeRecord(c, res, sel) {
+  var M = res[sel]; if (!M || !M.ok) return null; var cm = res.common, a = M.pegs[0], b = M.pegs[1];
+  return { t: Date.now(), name: c.name || '', method: sel, orient: cm.orient, flow: cm.flow, side: cm.side, off: cm.off, ch: cm.ch, ch2: b.ch, side2: b.side, length: cm.len,
+    designRl: cm.designRl, roadGrad: cm.road ? cm.road.grad : null, roadDir: cm.road ? cm.road.dir : null, cg: cm.cg.used, cgFrom: cm.cg.source,
+    inlet: a.target, outlet: b.target, hi1: a.hi, hi2: b.hi, staff1: a.staff, staff2: b.staff, bDir: sel === 'B' && res.B.info ? res.B.info.dirUsed : null, bPrevCh: sel === 'B' ? cvCh(c.b.prevCh) : null }; }
+function cvAddRecord(hist, rec) { var h = (hist || []).filter(function (x) { return !(x.ch === rec.ch && x.side === rec.side && x.orient === rec.orient); }); h.push(rec); return h.slice(-3); }
+function cvContinuity(rec, hist) {
+  var T = 0.0005, f1 = function (x) { return (Math.round(Math.abs(x) * 10000) / 10).toFixed(1); }, out = [];
+  (hist || []).forEach(function (p) {
+    if (p.ch === rec.ch && p.side === rec.side && p.orient === rec.orient) return;
+    var dist = rec.ch - p.ch, diff = rec.inlet - p.inlet, mm = Math.round(diff * 10000) / 10, issues = [], notes = [], where = cvFmtCh(p.ch) + ' (' + (p.side === 'L' ? 'left' : 'right') + ')', here = cvFmtCh(rec.ch);
+    var hi = function (reason) { issues.push('The new invert RL is ' + f1(diff) + ' mm HIGHER than the culvert at ' + where + ', but ' + reason + ', so it should be lower. Check the gradient or flow direction, the HI and the staff readings.'); };
+    var lo = function (reason) { issues.push('The new invert RL is ' + f1(diff) + ' mm LOWER than the culvert at ' + where + ', but ' + reason + ', so it should be higher. Check the gradient or flow direction, the HI and the staff readings.'); };
+    if (rec.designRl !== null && rec.designRl !== undefined && p.designRl !== null && p.designRl !== undefined) {
+      var dd = rec.designRl - p.designRl, dr = cvDir(dd), tx = 'the road design ' + (dr === 'down' ? 'falls ' : 'rises ') + f1(dd) + ' mm from ' + where + ' to ' + here;
+      if (dr === 'down' && diff > T) hi(tx); if (dr === 'up' && diff < -T) lo(tx);
+      notes.push('Road design change ' + (dd >= 0 ? '+' : '-') + f1(dd) + ' mm, invert change ' + (mm >= 0 ? '+' : '-') + f1(diff) + ' mm' + (Math.abs(diff - dd) > T ? ' (the culvert is ' + f1(diff - dd) + ' mm ' + (diff - dd > 0 ? 'higher' : 'lower') + ' than the road design change)' : ' (follows the road design)')); }
+    if (rec.orient === 'along' && p.orient === 'along' && rec.flow === p.flow && rec.side === p.side && dist !== 0) {
+      var down = (rec.flow === 'inc') === (dist > 0), tf = 'the water flows towards ' + (rec.flow === 'inc' ? 'higher' : 'lower') + ' chainage, which puts the new culvert ' + (down ? 'downstream' : 'upstream') + ' of ' + where;
+      if (down && diff > T) hi(tf); if (!down && diff < -T) lo(tf); }
+    if (rec.method === 'B' && rec.bDir && rec.bPrevCh !== null && rec.bPrevCh !== undefined && Math.abs(rec.bPrevCh - p.ch) < 0.001) { var tb = 'you chose a ' + (rec.bDir === 'down' ? 'downhill' : 'uphill') + ' gradient between the culverts'; if (rec.bDir === 'down' && diff > T) hi(tb); if (rec.bDir === 'up' && diff < -T) lo(tb); }
+    out.push({ p: p, dist: dist, mm: mm, issues: issues, notes: notes, ok: !issues.length }); });
+  return out; }
+
+if (false) module.exports = { cvNum: cvNum, cvCh: cvCh, cvFmtCh: cvFmtCh, cvF3: cvF3, cvInterp: cvInterp, cvTarget: cvTarget, cvGradDiff: cvGradDiff, cvTransfer: cvTransfer, cvStaff: cvStaff, cvEnds: cvEnds, cvHiOf: cvHiOf, cvLevel: cvLevel, cvRd: cvRd, cvDesignAt: cvDesignAt, cvSlopeAt: cvSlopeAt, cvRowsFrom: cvRowsFrom, cvBook: cvBook, cvDefaults: cvDefaults, cvCompute: cvCompute, cvRoad: cvRoad, cvGeometry: cvGeometry, cvDir: cvDir, cvMakeRecord: cvMakeRecord, cvAddRecord: cvAddRecord, cvContinuity: cvContinuity };
 
 var KEYS = { lv: 'levelbook_v1', dp: 'levelbook_dips_v1', cv: 'levelbook_culvert_v1' }, KEYM = 'levelbook_mode', M = 'lv';
 function newState() { return { setup: { title: '', layer: '', offsetMm: 0, start: '', interval: 20, tbmTol: 10, tolK: null, jumpTol: 250, cutLow: 80, cutMedium: 100, cutHigh: 150, fillMedium: 100, fillHigh: 300, width: 9, length: 20, bulking: 1, truck: null, date: '', leveller: '', instrument: '', weather: '', keepOn: true },
@@ -711,7 +754,9 @@ function newState() { return { setup: { title: '', layer: '', offsetMm: 0, start
 function norm(x) { var d = newState(); if (x && x.setup) { for (var k in x) d[k] = x[k]; d.setup = Object.assign(newState().setup, x.setup); if (!d.pg) d.pg = []; } return d; }
 function newCvState() { var d = newState(); d.cv = cvDefaults(); return d; }
 function normCv(x) { var d = newCvState(); if (x && x.setup) { for (var k in x) d[k] = x[k]; d.setup = Object.assign(newState().setup, x.setup); var df = cvDefaults(), xc = x.cv || {}; d.cv = Object.assign(df, xc); ['p1', 'p2', 'a', 'b'].forEach(function (q) { d.cv[q] = Object.assign(cvDefaults()[q], xc[q] || {}); }); if (!xc.tbm && Array.isArray(xc.book) && xc.book.length) { var tb = xc.book.filter(function (r) { return r.t === 'tbm'; })[0]; if (tb) d.cv.tbm = { name: tb.name || '', rl: String(tb.rl), bs: String(tb.bs) }; d.cv.cps = xc.book.filter(function (r) { return r.t === 'cp'; }).slice(0, 3).map(function (r) { return { fs: String(r.fs), bs: String(r.bs) }; }); }
-    if (!Array.isArray(d.cv.cps)) d.cv.cps = []; delete d.cv.book; } return d; }
+    if (!Array.isArray(d.cv.cps)) d.cv.cps = []; delete d.cv.book;
+    if (!xc.ch && xc.p1 && xc.p1.ch) { d.cv.ch = xc.p1.ch; d.cv.side = xc.p1.side === 'R' ? 'R' : 'L'; d.cv.off = xc.p1.off || ''; }
+    if (xc.cg === '0') d.cv.cg = ''; if (!Array.isArray(d.cv.hist)) d.cv.hist = []; } return d; }
 var ST = { lv: newState(), dp: newState(), cv: newCvState() }, S = ST.lv;
 var R = null, MODE = 'form';
 function $(id) { return document.getElementById(id); }
@@ -986,7 +1031,7 @@ function shareXlsx() { readSetup(); var data = buildExcel(), name = stamp() + '_
   if (navigator.canShare && navigator.canShare({ files: [file] })) navigator.share({ files: [file], title: name }).then(marked).catch(function () {}); else { dl(name, data, type); marked(); } }
 
 /* ================= DIPPINGS: peg markings and design dipping targets ================= */
-var APP_VERSION = 'v9', DIPSRC = 'rd', DIPT = 'tape';
+var APP_VERSION = 'v10', DIPSRC = 'rd', DIPT = 'tape';
 function curHi() { recalc(); var h = null, lp = 0; R.rows.forEach(function (o) { if (o.hi !== null) h = o.hi; if (o.loop) lp = o.loop; }); return { hi: h, loop: lp }; }
 function dipLoops() {   // one summary per levelling run; distance for k*sqrt(km) comes from the pegs (a dippings job has no chainage readings)
   recalc(); var s = S.setup, L = {}, order = [];
@@ -1108,8 +1153,8 @@ function switchMode(m) { if (m === M) return; readSetup(); M = m; S = ST[m]; sav
 function norm2(o) { return norm(o); }
 function newSection() {
   if (M === 'cv') { var q0 = S.cv; if (!q0.tbm.rl && !q0.tbm.bs && !q0.cps.length && !q0.p1.ch && !q0.p2.ch && !q0.name) { alert('Nothing to clear yet.'); return; }
-    if (!confirm('Start a new culvert? The levels, pegs and method inputs are cleared. The design and your 475 / 850 settings stay. You can undo this once.')) return;
-    S.undo = { cv: JSON.parse(JSON.stringify(q0)) }; var nw = cvDefaults(); ['adj', 'height', 'ref', 'bed', 'orient', 'cg', 'cdir', 'method'].forEach(function (k) { nw[k] = q0[k]; }); nw.a.src = q0.a.src; S.cv = nw; save(); show('cvc'); return; }
+    if (!confirm('Start a new culvert? The levels, pegs and method inputs are cleared. The design, your 475 / 850 settings and the record of the last three culverts stay. You can undo this once.')) return;
+    S.undo = { cv: JSON.parse(JSON.stringify(q0)) }; var nw = cvDefaults(); ['adj', 'height', 'ref', 'bed', 'orient', 'method', 'flow', 'side'].forEach(function (k) { nw[k] = q0[k]; }); nw.a.src = q0.a.src; nw.hist = q0.hist || []; S.cv = nw; save(); show('cvc'); return; }
   var n = S.rows.length + (S.pg || []).length; if (!n) { alert('Nothing to clear yet.'); return; }
   var un = n - (S.exported || 0);
   if (!confirm((un > 0 ? un + ' entr' + (un === 1 ? 'y has' : 'ies have') + ' not been downloaded yet. ' : '') + 'Start a new section? The design and settings stay. The readings are cleared. You can undo this once.')) return;
@@ -1179,118 +1224,150 @@ function cvLevelsCard(bk) {
   c.cps.forEach(function (q, i) { h += '<div class="cvg3"><div class="cpl">CP' + (i + 1) + '</div>' + cvFld('FS to the CP (mm)', 'cps.' + i + '.fs', '', 'decimal', 'mm') + cvFld('New BS (mm)', 'cps.' + i + '.bs', '', 'decimal', 'mm') + '</div>'; });
   h += '<div style="margin-top:6px">' + (c.cps.length < 3 ? '<button class="sm" data-cvadd="1">+ Add a CP</button> ' : '') + (c.cps.length ? '<button class="sm" data-cvdel="1">Remove last CP</button>' : '') + '</div><div class="hint" id="cvSetups">' + cvSetupsTxt(bk) + '</div></details>';
   return h; }
-function cvCulvertCard(bk) {
-  var c = S.cv, su = bk.setups, h = '<details class="cvd" open><summary>Culvert and pegs</summary>' + cvFld('Culvert name or number', 'name', 'Culvert 3', 'text') + cvSeg('orient', [['across', 'Across the road'], ['along', 'Along the road']]);
-  h += '<div class="cvg3">' + cvFld('Length (m)', 'length', '6') + cvFld('Gradient (%)', 'cg', '1.5') + '<div><label>Peg 1 to Peg 2</label>' + cvSeg('cdir', [['down', 'Falls'], ['up', 'Rises']]) + '</div></div>';
-  [1, 2].forEach(function (n) { var k = 'p' + n; h += '<div class="cvg3">' + cvFld('Peg ' + n + (n === 1 ? ' inlet' : ' outlet') + ' chainage', k + '.ch', '0+540', 'text') + '<div><label>Side</label>' + cvSeg(k + '.side', [['L', 'Left'], ['C', 'CL'], ['R', 'Right']]) + '</div>' + (c[k].side === 'C' ? '<div></div>' : cvFld('From CL (m)', k + '.off', '4.5')) + '</div>'; });
-  h += '<div class="cvg2">' + cvHiSel('Peg 1 read from', 'p1.hiSel', 'p1.hiMan', su) + cvHiSel('Peg 2 read from', 'p2.hiSel', 'p2.hiMan', su) + '</div>';
-  h += '<details class="cvd2"><summary>Target = design + ' + cvEsc(c.adj) + ' - ' + cvEsc(c.height) + ' mm (' + (c.ref === 'internal' ? 'internal invert' : 'bottom, bed included') + '). Tap to change.</summary><div class="cvg2">' + cvFld('Finished road adjustment (mm)', 'adj', '475', 'decimal', 'mm') + cvFld('Culvert height (mm)', 'height', '850', 'decimal', 'mm') + '</div>' + cvSeg('ref', [['bottom', 'Bottom, bed included'], ['internal', 'Internal invert']]) + (c.ref === 'internal' ? cvFld('Bed thickness (mm)', 'bed', '0', 'decimal', 'mm') : '') + '</details></details>';
+function cvRoadTxt(r) { var rd = r.common.road; if (!rd) return 'Road design gradient: not available here (load the design, or type the levels in Method A).'; return 'Road design gradient (BSG, ' + (S.cv.side === 'L' ? 'left' : 'right') + '): <b>' + (Math.round(Math.abs(rd.grad) * 100) / 100) + '% ' + cvDirTxt(rd.dir) + '</b> towards higher chainage (stations ' + fmtCh(rd.m1) + ' to ' + fmtCh(rd.m2) + '). Information only: this is the ROAD, not the culvert.'; }
+function cvGradInfoHtml(r) {
+  var c = S.cv, cm = r.common, g = cm.cg, fl = c.orient === 'across' ? 'from the inlet to the outlet' : 'towards ' + (cm.flow === 'inc' ? 'higher' : 'lower') + ' chainage';
+  var h = '<div class="cvbox">' + cvRoadTxt(r) + '</div><div class="cvbox cvbox2">Actual culvert gradient: ' + (g.used === null ? '<b>needed.</b> ' + cvEsc(g.msg) : '<b>' + (Math.round(g.used * 1000) / 1000) + '%</b> falling ' + fl + ' (' + (g.source === 'design' ? '<b>taken from the road design</b>, you have not typed one' : '<b>typed by you</b>') + ')');
+  if (g.source === 'typed' && cm.road) h += '<br>The road design is ' + (Math.round(Math.abs(cm.road.grad) * 100) / 100) + '% ' + cvDirTxt(cm.road.dir) + '. Yours differs: that is fine when the ground needs it.' + ' <button class="sm" data-cvclear="cg">Use the road design gradient</button>';
+  return h + '</div>'; }
+function cvPegInfoTxt(r) { var gm = r.common.geom; return gm.map(function (g) { return '<b>' + g.role + '</b>: ' + cvPos(g) + (g.ch === null ? '' : ' at ' + fmtCh(g.ch)); }).join('<br>'); }
+function cvCulvertCard(bk, r) {
+  var c = S.cv, su = bk.setups, ac = c.orient === 'across', h = '<details class="cvd" open><summary>Culvert</summary>' + cvFld('Culvert name or number', 'name', 'Culvert 3', 'text') + cvSeg('orient', [['across', 'Across the road'], ['along', 'Along the road']]);
+  h += '<div class="cvg3">' + cvFld('Inlet chainage', 'ch', '2+540', 'text') + '<div><label>Inlet side</label>' + cvSeg('side', [['L', 'Left'], ['R', 'Right']]) + '</div>' + cvFld('From CL (m)', 'off', '4.5') + '</div>';
+  h += ac ? '<div class="hint">Across the road: the outlet is on the ' + (c.side === 'L' ? 'right' : 'left') + ' at the same chainage, so the water flows from the ' + (c.side === 'L' ? 'left to the right' : 'right to the left') + '.</div>' : '<label>The water flows</label>' + cvSeg('flow', [['inc', 'Towards higher chainage'], ['dec', 'Towards lower chainage']]);
+  h += cvFld('Culvert barrel length, inlet to outlet (m)', 'length', 'e.g. 6') + '<div class="hint">Barrel length is the pipe. It is not the distance between culverts.</div><div id="cvPegInfo" class="hint">' + cvPegInfoTxt(r) + '</div>';
+  h += '<div id="cvGradInfo">' + cvGradInfoHtml(r) + '</div>' + cvFld('Actual culvert gradient (%). Type it to override.', 'cg', r.common.cg.source === 'design' ? 'road design ' + (Math.round(r.common.cg.used * 100) / 100) : 'type it', 'decimal');
+  h += '<div class="cvg2">' + cvHiSel('Inlet read from', 'p1.hiSel', 'p1.hiMan', su) + cvHiSel('Outlet read from', 'p2.hiSel', 'p2.hiMan', su) + '</div>';
+  h += '<details class="cvd2"><summary>Target = design + ' + cvEsc(c.adj) + ' - ' + cvEsc(c.height) + ' mm (' + (c.ref === 'internal' ? 'internal invert' : 'bottom, bed included') + '). Tap to change.</summary><div class="cvg2">' + cvFld('Finished road adjustment (mm)', 'adj', '475', 'decimal', 'mm') + cvFld('Culvert height, top to bottom (mm)', 'height', '850', 'decimal', 'mm') + '</div>' + cvSeg('ref', [['bottom', 'Bottom, bed included'], ['internal', 'Internal invert']]) + (c.ref === 'internal' ? cvFld('Bed thickness (mm)', 'bed', '0', 'decimal', 'mm') : '') + '</details></details>';
   return h; }
+function cvPickTxt(x) { return fmtCh(x.ch) + (x.side === 'L' ? ' left' : ' right') + (x.name ? ' ' + x.name : '') + ': inlet ' + cvF3(x.inlet) + ', outlet ' + cvF3(x.outlet); }
 function cvMethodsCard(r) {
-  var c = S.cv, sel = c.method === 'B' ? 'B' : 'A', design = !!(S.stations && S.stations.length >= 2), h = '<details class="cvd" open><summary>Method inputs</summary>' + cvSeg('method', [['A', 'A: Road design'], ['B', 'B: Previous culvert + gradient']]);
+  var c = S.cv, sel = c.method === 'B' ? 'B' : 'A', design = !!(S.stations && S.stations.length >= 2), h = '<details class="cvd" open><summary>Method inputs</summary>' + cvSeg('method', [['A', 'A: BSG design'], ['B', 'B: Previous culvert + gradient']]);
   if (sel === 'A') {
-    h += cvSeg('a.src', [['design', 'From the loaded design'], ['typed', 'Type the levels']]);
-    if (c.a.src !== 'typed' && design) {
-      var sl = function (side, key, name) { var pegs = [c.p1, c.p2].filter(function (q) { return q.side === side; }); if (!pegs.length) return ''; var d = cvSlopeAt(S.stations, cvCh(pegs[0].ch), side); return cvFld(name + ' slope used (%, falls away)', key, d === null ? '' : 'design ' + (Math.round(d * 100) / 100)); };
-      var sL = sl('L', 'slL', 'Left'), sR = sl('R', 'slR', 'Right');
-      h += (sL || sR) ? '<div class="cvg2">' + sL + sR + '</div><div class="hint">Left and right can differ. Leave blank to use the design slope, or type your own.</div>' : '<div class="hint">Pegs on the centreline: no side slope needed. Pick Left or Right for pegs at the edge.</div>';
-    } else if (c.a.src !== 'typed') h += '<div class="hint bad">No design loaded. Load one above, or choose Type the levels.</div>';
-    else { h += '<div class="cvg2">' + cvFld('Previous chainage', 'a.ch1', '0+520', 'text') + cvFld('Previous design RL', 'a.rl1', '', 'decimal', 'rl') + cvFld('Next chainage', 'a.ch2', '0+560', 'text') + cvFld('Next design RL', 'a.rl2', '', 'decimal', 'rl') + '</div>';
-      if (c.orient === 'across') h += '<div class="cvg2">' + cvFld('Road falls away, left (%)', 'sl', '0') + cvFld('Road falls away, right (%)', 'sr', '0') + '</div>'; }
+    h += '<div class="hint">Method A needs only the inlet chainage and side above. The design levels and road gradient are picked up automatically.</div>' + cvSeg('a.src', [['design', 'From the loaded design'], ['typed', 'Type the levels']]);
+    if (c.a.src !== 'typed' && design) { var key = c.side === 'L' ? 'slL' : 'slR', d = cvSlopeAt(S.stations, cvCh(c.ch), c.side); h += cvFld((c.side === 'L' ? 'Left' : 'Right') + ' slope used (%, falls away), optional', key, d === null ? '' : 'design ' + (Math.round(d * 100) / 100)) + '<div class="hint">Leave blank to use the design slope.</div>'; }
+    else if (c.a.src !== 'typed') h += '<div class="hint bad">No design loaded. Load one above, or choose Type the levels.</div>';
+    else h += '<div class="cvg2">' + cvFld('Previous chainage', 'a.ch1', '2+520', 'text') + cvFld('Previous design RL', 'a.rl1', '', 'decimal', 'rl') + cvFld('Next chainage', 'a.ch2', '2+560', 'text') + cvFld('Next design RL', 'a.rl2', '', 'decimal', 'rl') + '</div>';
   } else {
-    var inf = r.B.info || {};
-    h += cvFld('Previous culvert chainage', 'b.prevCh', '0+520', 'text') + cvSeg('b.mode', [['rl', 'Previous invert RL'], ['staff', 'HI + staff reading']]);
+    var hs = c.hist || [];
+    h += '<div class="hint">You chose Method B, so it is used for the sheet. Method A is not used unless you switch back.</div>';
+    if (hs.length) h += '<label>Previous culvert from the record</label><select data-cv="b.pick"><option value="">Type it instead</option>' + hs.map(function (x, i) { return '<option value="' + i + '"' + (String(c.b.pick) === String(i) ? ' selected' : '') + '>' + cvEsc(cvPickTxt(x)) + '</option>'; }).join('') + '</select>' + (c.b.pick !== '' ? cvSeg('b.pickEnd', [['out', 'Use its outlet'], ['in', 'Use its inlet']]) : '');
+    h += cvFld('Previous culvert chainage', 'b.prevCh', '2+520', 'text') + cvSeg('b.mode', [['rl', 'Previous invert RL'], ['staff', 'HI + staff reading']]);
     h += c.b.mode === 'staff' ? '<div class="cvg2">' + cvHiSel('Previous culvert read from', 'b.prevHiSel', 'b.prevHiMan', cvBook(cvRowsFrom(c)).setups) + cvFld('Previous staff reading (mm)', 'b.prevStaff', '2750', 'decimal', 'mm') + '</div>' : cvFld('Previous culvert invert RL', 'b.prevRl', '', 'decimal', 'rl');
-    h += '<div class="cvg2">' + cvFld('Distance between culverts (m)', 'b.dist', 'from chainages') + cvFld('Gradient (%)', 'b.grad', inf.designSlope !== null && inf.designSlope !== undefined ? 'design ' + (Math.round(inf.designSlope * 100) / 100) : 'e.g. 2') + '</div>';
-    h += '<label>The new culvert is</label>' + cvSeg('b.gdir', [['', 'Auto from design'], ['down', 'Downhill'], ['up', 'Uphill']]);
-    h += '<div class="hint">The new culvert is Peg 1. Leave the gradient blank to use the design gradient; type your own for the existing drain or ground.</div>'; }
+    h += '<div class="cvg2">' + cvFld('Distance between the culverts (m)', 'b.dist', 'from chainages') + cvFld('Gradient between them (%)', 'b.grad', 'e.g. 2') + '</div>';
+    h += '<label>The new culvert is</label>' + cvSeg('b.gdir', [['', 'Auto from design'], ['down', 'Downhill (lower)'], ['up', 'Uphill (higher)']]);
+    h += '<div class="hint">The inlet above is the new culvert. The distance between culverts is not the barrel length.</div>'; }
   return h + '</details>'; }
 function renderCvc() {
-  var q = cvRes(), c = S.cv;
-  $('cvForm').innerHTML = cvDesignCard() + cvLevelsCard(q.bk) + cvCulvertCard(q.bk) + cvMethodsCard(q.r) +
-    '<details class="cvd"><summary>Inlet and outlet from an inlet level (optional)</summary>' + cvFld('Inlet invert RL', 'inRl', 'blank = Peg 1 of the sheet method', 'decimal', 'rl') + '<div id="cvEnds"></div></details>';
+  var q = cvRes();
+  $('cvForm').innerHTML = cvDesignCard() + cvLevelsCard(q.bk) + cvCulvertCard(q.bk, q.r) + cvMethodsCard(q.r) +
+    '<details class="cvd"><summary>Inlet and outlet from an inlet level (optional)</summary>' + cvFld('Inlet invert RL', 'inRl', 'blank = inlet of the sheet method', 'decimal', 'rl') + '<div id="cvEnds"></div></details>';
   renderCvOut();
 }
+function cvHistHtml(r, sel) {
+  var c = S.cv, hs = c.hist || [], rec = cvMakeRecord(c, r, sel), cont = rec ? cvContinuity(rec, hs) : [], h = '';
+  if (cont.length) { h += '<h3 style="margin:12px 0 4px">Continuity with the last culverts</h3>'; cont.forEach(function (k) { h += '<div class="' + (k.ok ? 'cvbox' : 'bad') + '" style="font-size:12px;margin:4px 0"><b>' + fmtCh(k.p.ch) + ' ' + (k.p.side === 'L' ? 'left' : 'right') + '</b> (' + (Math.round(Math.abs(k.dist) * 100) / 100) + ' m ' + (k.dist >= 0 ? 'back' : 'ahead') + '): ' + (k.ok ? 'OK' : '<b>CHECK</b>') + ', invert change ' + (k.mm >= 0 ? '+' : '') + k.mm.toFixed(1) + ' mm' + k.issues.map(function (x) { return '<br>&#9888; ' + cvEsc(x); }).join('') + k.notes.map(function (x) { return '<br><span class="hint">' + cvEsc(x) + '</span>'; }).join('') + '</div>'; }); }
+  h += rec ? '<button class="btn" data-cvrec="1">Record this culvert (Method ' + sel + ')</button>' : '<div class="hint">Complete the sheet method to record this culvert.</div>';
+  h += '<h3 style="margin:14px 0 4px">Last three culverts</h3>';
+  h += hs.length ? hs.map(function (x, i) { return '<div class="pegc" style="margin:6px 0;font-size:12px;line-height:1.5"><button class="link" data-delrec="' + i + '">Delete</button><b>' + fmtCh(x.ch) + ' ' + (x.side === 'L' ? 'left' : 'right') + (x.name ? ' ' + cvEsc(x.name) : '') + '</b> &middot; ' + (x.orient === 'across' ? 'across' : 'along') + ' &middot; Method ' + x.method + '<br>Road design ' + (x.roadGrad === null ? 'n/a' : (Math.round(Math.abs(x.roadGrad) * 100) / 100) + '% ' + cvDirTxt(x.roadDir)) + ' &middot; Culvert ' + (x.cg === null ? 'n/a' : (Math.round(x.cg * 1000) / 1000) + '%') + ' (' + (x.cgFrom === 'design' ? 'road design' : 'typed') + '), flows ' + (x.orient === 'across' ? 'from the ' + (x.side === 'L' ? 'left' : 'right') : 'towards ' + (x.flow === 'inc' ? 'higher' : 'lower') + ' chainage') + '<br>Design RL ' + (x.designRl === null ? 'n/a' : cvF3(x.designRl)) + ' &middot; Inlet <b>' + cvF3(x.inlet) + '</b> (staff ' + (x.staff1 === null ? 'n/a' : cvF3(x.staff1)) + ', HI ' + (x.hi1 === null ? 'n/a' : cvF3(x.hi1)) + ') &middot; Outlet <b>' + cvF3(x.outlet) + '</b> (staff ' + (x.staff2 === null ? 'n/a' : cvF3(x.staff2)) + ', HI ' + (x.hi2 === null ? 'n/a' : cvF3(x.hi2)) + ')</div>'; }).join('') + '<button class="sm" data-clearhist="1">Clear the record</button>' : '<div class="hint">None recorded yet. Tap Record this culvert after you calculate one.</div>';
+  return h; }
 function renderCvOut() {
-  var q = cvRes(), r = q.r, c = S.cv, sel = c.method === 'B' ? 'B' : 'A', h = '<h2 style="margin:14px 0 6px">Results: both methods</h2>';
-  var inf = r.B.info; if (inf && inf.slopeUsed !== null && inf.slopeUsed !== undefined) h += '<div class="hint">Method B gradient used: <b>' + (Math.round(inf.slopeUsed * 100) / 100) + '%</b> ' + (inf.dirUsed === 'up' ? 'uphill' : inf.dirUsed === 'down' ? 'downhill' : '') + (inf.fromDesign ? ' (from the design)' : ' (typed)') + (!inf.fromDesign && inf.designSlope !== null ? '. The design says ' + (Math.round(inf.designSlope * 100) / 100) + '% ' + (inf.designDir === 'up' ? 'uphill' : 'downhill') + '.' : '') + '</div>';
-  [['A', r.A, 'Method A'], ['B', r.B, 'Method B']].forEach(function (m) { if (!m[1].ok && m[1].errors.length) h += '<div class="hint" style="margin:3px 0">' + m[2] + ' still needs: ' + cvEsc(m[1].errors.join(' ')) + '</div>'; });
+  var q = cvRes(), r = q.r, c = S.cv, sel = c.method === 'B' ? 'B' : 'A', h = '<h2 style="margin:14px 0 6px">Results: both methods</h2>', cm = r.common;
+  var gi = $('cvGradInfo'); if (gi) gi.innerHTML = cvGradInfoHtml(r); var pi = $('cvPegInfo'); if (pi) pi.innerHTML = cvPegInfoTxt(r);
+  var cgi = document.querySelector('[data-cv="cg"]'); if (cgi) cgi.placeholder = cm.cg.source === 'design' ? 'road design ' + (Math.round(cm.cg.used * 100) / 100) : 'type it';
+  var inf = r.B.info; if (sel === 'B' && inf && inf.slopeUsed !== null && inf.slopeUsed !== undefined) h += '<div class="cvbox">Gradient between the culverts: <b>' + (Math.round(inf.slopeUsed * 100) / 100) + '%</b> ' + (inf.dirUsed === 'up' ? 'uphill' : inf.dirUsed === 'down' ? 'downhill' : '') + (inf.fromDesign ? ' (from the design)' : ' (typed)') + (!inf.fromDesign && inf.designSlope !== null ? '. The design says ' + (Math.round(inf.designSlope * 100) / 100) + '% ' + cvDirTxt(inf.designDir) + '.' : '') + ' Distance between the culverts ' + (inf.dist === null ? '' : inf.dist + ' m') + '.</div>';
+  [['A', r.A, 'Method A'], ['B', r.B, 'Method B']].forEach(function (m) { if (!m[1].ok && m[1].errors.length && (m[0] === sel || r[sel].ok)) h += '<div class="hint" style="margin:3px 0">' + m[2] + ' still needs: ' + cvEsc(m[1].errors.join(' ')) + '</div>'; });
   if (r.A.ok || r.B.ok) {
     var A = r.A.ok ? r.A.pegs : [null, null], B = r.B.ok ? r.B.pegs : [null, null], cp = r.compare, ord = [A[0], B[0], A[1], B[1]];
     var pc = function (f) { return ord.map(function (p) { return '<td>' + (p ? f(p) : '') + '</td>'; }).join(''); };
-    h += '<div style="overflow-x:auto"><table class="cvt"><tr><th></th><th colspan="2">Peg 1 inlet</th><th colspan="2">Peg 2 outlet</th></tr><tr><th></th><th>A</th><th>B</th><th>A</th><th>B</th></tr>' +
+    h += '<div style="overflow-x:auto"><table class="cvt"><tr><th></th><th colspan="2">Inlet (Peg 1)</th><th colspan="2">Outlet (Peg 2)</th></tr><tr><th></th><th>A</th><th>B</th><th>A</th><th>B</th></tr>' +
       '<tr><td>Position</td>' + pc(function (p) { return p.pos; }) + '</tr><tr><td>Chainage</td>' + pc(function (p) { return cvFmtCh(p.ch); }) + '</tr><tr><td>Design RL</td>' + pc(function (p) { return p.design === null ? 'n/a' : cvF3(p.design); }) + '</tr>' +
       '<tr><td>Target RL</td>' + pc(function (p) { return '<b>' + cvF3(p.target) + '</b>'; }) + '</tr><tr><td>HI</td>' + pc(function (p) { return p.hi === null ? 'none' : cvF3(p.hi); }) + '</tr>' +
       '<tr><td>Staff</td>' + pc(function (p) { return p.staff === null ? 'no HI' : '<b>' + cvF3(p.staff) + '</b><br><span class="hint">' + cvMm(p.staff) + ' mm</span>'; }) + '</tr>' +
       (cp ? '<tr><td>Diff (mm)</td>' + cp.map(function (x) { return '<td colspan="2"><b>' + x.mm.toFixed(1) + '</b><br><span class="hint">' + (x.higher === 'equal' ? 'same level' : x.higher + ' is higher') + '</span></td>'; }).join('') + '</tr>' : '') + '</table></div>'; }
   var w = r.warnings.filter(function (x, i, a) { return a.indexOf(x) === i; }); if (w.length) h += '<div class="bad" style="margin:8px 0;font-size:12px">' + w.map(function (x) { return '&#9888; ' + cvEsc(x); }).join('<br>') + '</div>';
-  h += '<div class="note" style="margin-top:10px">The field sheet uses <b>Method ' + sel + '</b>. <button class="link" data-go="cvs">Open the field sheet</button></div>';
+  h += '<div class="note" style="margin-top:10px">The field sheet uses <b>Method ' + sel + '</b>. <button class="link" data-go="cvs">Open the field sheet</button></div>' + cvHistHtml(r, sel);
   $('cvOut').innerHTML = h;
-  var gi = document.querySelector('[data-cv="b.grad"]'); if (gi) gi.placeholder = (inf && inf.designSlope !== null && inf.designSlope !== undefined) ? 'design ' + (Math.round(inf.designSlope * 100) / 100) : 'e.g. 2';
-  ['L', 'R'].forEach(function (sd) { var el = document.querySelector('[data-cv="' + (sd === 'L' ? 'slL' : 'slR') + '"]'), pg1 = [c.p1, c.p2].filter(function (z) { return z.side === sd; })[0]; if (el && pg1) { var dv = cvSlopeAt(S.stations, cvCh(pg1.ch), sd); el.placeholder = dv === null ? '' : 'design ' + (Math.round(dv * 100) / 100); } });
-  var en = $('cvEnds'); if (en) { var M2 = r[sel], len = cvNum(c.length), cg = cvNum(c.cg) || 0, inl = cvLevel(c.inRl); if (inl === null && M2.ok) inl = M2.pegs[0].target;
-    if (inl !== null && len !== null && len >= 0 && cg >= 0) { var e = cvEnds(inl, len, cg, c.cdir), h1 = cvHiOf(c.p1.hiSel, c.p1.hiMan, q.bk.setups), h2 = cvHiOf(c.p2.hiSel, c.p2.hiMan, q.bk.setups), st = function (hh, rl) { return hh === null ? 'no HI' : '<b>' + cvF3(hh - rl) + '</b> (' + cvMm(hh - rl) + ' mm)'; };
-      en.innerHTML = '<table class="cvt"><tr><th></th><th>Inlet</th><th>Outlet</th></tr><tr><td>Invert RL</td><td>' + cvF3(inl) + '</td><td>' + cvF3(e.outletRl) + '</td></tr><tr><td>Level difference</td><td></td><td>' + cvF3(e.diff) + ' m ' + (c.cdir === 'up' ? 'higher' : 'lower') + '</td></tr><tr><td>Staff reading</td><td>' + st(h1, inl) + '</td><td>' + st(h2, e.outletRl) + '</td></tr></table>'; } else en.innerHTML = '<div class="hint">Type the culvert length and gradient first.</div>'; }
+  var en = $('cvEnds'); if (en) { var M2 = r[sel], len = cvNum(c.length), cgu = cm.cg.used === null ? 0 : cm.cg.used, inl = cvLevel(c.inRl); if (inl === null && M2.ok) inl = M2.pegs[0].target;
+    if (inl !== null && len !== null && len >= 0) { var e = cvEnds(inl, len, cgu, 'down'), h1 = cvHiOf(c.p1.hiSel, c.p1.hiMan, q.bk.setups), h2 = cvHiOf(c.p2.hiSel, c.p2.hiMan, q.bk.setups), st = function (hh, rl) { return hh === null ? 'no HI' : '<b>' + cvF3(hh - rl) + '</b> (' + cvMm(hh - rl) + ' mm)'; };
+      en.innerHTML = '<table class="cvt"><tr><th></th><th>Inlet</th><th>Outlet</th></tr><tr><td>Invert RL</td><td>' + cvF3(inl) + '</td><td>' + cvF3(e.outletRl) + '</td></tr><tr><td>Fall over the barrel</td><td></td><td>' + cvF3(e.diff) + ' m (' + (Math.round(cgu * 1000) / 1000) + '% x ' + len + ' m)</td></tr><tr><td>Staff reading</td><td>' + st(h1, inl) + '</td><td>' + st(h2, e.outletRl) + '</td></tr></table>'; } else en.innerHTML = '<div class="hint">Type the barrel length and the culvert gradient first.</div>'; }
 }
+function cvFlowTxt(c, cm) { return c.orient === 'across' ? 'water flows from the ' + (c.side === 'L' ? 'left to the right' : 'right to the left') : 'water flows towards ' + (cm.flow === 'inc' ? 'higher' : 'lower') + ' chainage'; }
 function renderCvs() {
-  var q = cvRes(), r = q.r, c = S.cv, sel = c.method === 'B' ? 'B' : 'A', M2 = r[sel], h = '<h2>Field setting-out sheet</h2><div class="no-print">' + cvSeg('method', [['A', 'A: Road design levels'], ['B', 'B: Previous culvert + gradient']]) + '</div>';
+  var q = cvRes(), r = q.r, c = S.cv, cm = r.common, sel = c.method === 'B' ? 'B' : 'A', M2 = r[sel], h = '<h2>Field setting-out sheet</h2><div class="no-print">' + cvSeg('method', [['A', 'A: BSG design'], ['B', 'B: Previous culvert + gradient']]) + '</div>';
   if (!M2.ok) { $('cvSheet').innerHTML = h + '<div class="bad">Method ' + sel + ' is not complete yet: ' + cvEsc(M2.errors.join(' ')) + '</div><button class="btn no-print" data-go="cvc">Go to CULVERT</button>'; return; }
   var pg = M2.pegs, g = function (f) { return '<td>' + f(pg[0]) + '</td><td>' + f(pg[1]) + '</td>'; };
-  h += '<div class="pegc"><b>' + cvEsc(c.name || 'Culvert') + '</b> &middot; Method ' + sel + ' &middot; ' + (c.orient === 'across' ? 'across the road' : 'along the road') + (S.setup.date ? ' &middot; ' + cvEsc(S.setup.date) : '') + '</div>';
-  h += '<div style="overflow-x:auto"><table class="cvt"><tr><th>Item</th><th>Peg 1 (inlet)</th><th>Peg 2 (outlet)</th></tr><tr><td>Position</td>' + g(function (p) { return p.pos; }) + '</tr><tr><td>Chainage</td>' + g(function (p) { return cvFmtCh(p.ch); }) + '</tr><tr><td>Design RL</td>' + g(function (p) { return p.design === null ? 'n/a' : cvF3(p.design); }) + '</tr><tr><td>Target invert RL</td>' + g(function (p) { return '<b>' + cvF3(p.target) + '</b>'; }) + '</tr><tr><td>HI</td>' + g(function (p) { return p.hi === null ? 'none' : cvF3(p.hi) + '<br><span class="hint">' + cvEsc(p.hiTxt) + '</span>'; }) + '</tr><tr><td><b>Required staff reading</b></td>' + g(function (p) { return p.staff === null ? 'no HI' : '<span class="cvbig">' + cvF3(p.staff) + ' m</span><br><span class="hint">' + cvMm(p.staff) + ' mm</span>'; }) + '</tr></table></div>';
-  var inf = r.B.info || {}, as = ['Method ' + sel + (sel === 'A' ? (r.A.useDesign ? ': loaded BSG design, interpolated at each peg\'s side and distance from the centreline' + ((c.slL || c.slR) ? ' (typed slope: ' + [c.slL ? 'left ' + cvEsc(c.slL) + '%' : '', c.slR ? 'right ' + cvEsc(c.slR) + '%' : ''].filter(Boolean).join(', ') + ')' : '') : ': typed design levels') : ': previous culvert level plus or minus the gradient (' + (Math.round((inf.slopeUsed || 0) * 100) / 100) + '% ' + (inf.dirUsed === 'up' ? 'uphill' : 'downhill') + (inf.fromDesign ? ', from the design' : ', typed') + ')'),
-    'Target = ' + (sel === 'A' ? 'design RL + ' + cvEsc(c.adj) + ' mm - ' + cvEsc(c.height) + ' mm' : 'previous level, then Peg 2 from the culvert fall') + ' (' + (c.ref === 'internal' ? 'internal invert, bed ' + cvEsc(c.bed) + ' mm' : 'bottom of culvert, bed included') + ')',
-    'Culvert length ' + cvEsc(c.length) + ' m, gradient ' + cvEsc(c.cg) + '% ' + (c.cdir === 'up' ? 'rising' : 'falling') + ' from Peg 1 to Peg 2', 'Staff reading = HI - target, with each peg\'s own instrument setup. RLs in metres.'];
+  h += '<div class="pegc"><b>' + cvEsc(c.name || 'Culvert') + '</b> &middot; Method ' + sel + ' &middot; ' + (c.orient === 'across' ? 'across the road' : 'along the road') + ' &middot; ' + cvFlowTxt(c, cm) + (S.setup.date ? ' &middot; ' + cvEsc(S.setup.date) : '') + '</div>';
+  h += '<div style="overflow-x:auto"><table class="cvt"><tr><th>Item</th><th>Inlet (Peg 1)</th><th>Outlet (Peg 2)</th></tr><tr><td>Position</td>' + g(function (p) { return p.pos; }) + '</tr><tr><td>Chainage</td>' + g(function (p) { return cvFmtCh(p.ch); }) + '</tr><tr><td>Design RL</td>' + g(function (p) { return p.design === null ? (p.n === 2 ? 'from the culvert fall' : 'n/a') : cvF3(p.design); }) + '</tr><tr><td>Target invert RL</td>' + g(function (p) { return '<b>' + cvF3(p.target) + '</b>'; }) + '</tr><tr><td>HI</td>' + g(function (p) { return p.hi === null ? 'none' : cvF3(p.hi) + '<br><span class="hint">' + cvEsc(p.hiTxt) + '</span>'; }) + '</tr><tr><td><b>Required staff reading</b></td>' + g(function (p) { return p.staff === null ? 'no HI' : '<span class="cvbig">' + cvF3(p.staff) + ' m</span><br><span class="hint">' + cvMm(p.staff) + ' mm</span>'; }) + '</tr></table></div>';
+  var inf = r.B.info || {}, g2 = cm.cg;
+  h += '<div class="cvbox">' + cvRoadTxt(r) + '</div><div class="cvbox cvbox2">Actual culvert gradient: <b>' + (Math.round(g2.used * 1000) / 1000) + '%</b> falling inlet to outlet over a barrel length of ' + cvEsc(c.length) + ' m (' + (g2.source === 'design' ? 'taken from the road design' : 'typed') + ').</div>';
+  var as = ['Method ' + sel + (sel === 'A' ? (r.A.useDesign ? ': loaded BSG design at the inlet chainage and side' + ((c.slL || c.slR) ? ' (typed slope ' + cvEsc(c.side === 'L' ? c.slL : c.slR) + '%)' : '') : ': typed design levels') : ': previous culvert level plus or minus the gradient between the culverts (' + (Math.round((inf.slopeUsed || 0) * 100) / 100) + '% ' + cvDirTxt(inf.dirUsed) + (inf.fromDesign ? ', from the design' : ', typed') + ') over ' + (inf.dist === null ? '' : inf.dist) + ' m between the culverts'),
+    'Inlet target = ' + (sel === 'A' ? 'design RL + ' + cvEsc(c.adj) + ' mm - ' + cvEsc(c.height) + ' mm' : 'level carried from the previous culvert') + ' (' + (c.ref === 'internal' ? 'internal invert, bed ' + cvEsc(c.bed) + ' mm' : 'bottom of culvert, bed included') + '). Outlet = inlet - culvert gradient x barrel length; the road design is not used twice.', 'Staff reading = HI - target, with each end\'s own instrument setup. RLs in metres.'];
   h += '<div class="hint" style="line-height:1.5;margin-top:8px">' + as.map(function (x) { return '&bull; ' + x; }).join('<br>') + '</div>';
-  var w = r.warnings.filter(function (x, i, a) { return a.indexOf(x) === i && (x.indexOf('Method ') !== 0 || x.indexOf('Method ' + sel) === 0); }); if (w.length) h += '<div class="bad" style="margin:8px 0;font-size:12px">' + w.map(function (x) { return '&#9888; ' + cvEsc(x); }).join('<br>') + '</div>';
-  h += '<details class="how" style="margin-top:10px"><summary>Calculation steps</summary><div class="hint" style="line-height:1.5">' + pg.map(function (p) { return '<b>Peg ' + p.n + '</b><br>' + p.steps.map(cvEsc).join('<br>'); }).join('<br><br>') + '</div></details>';
+  var w = r.warnings.filter(function (x, i, a) { return a.indexOf(x) === i && (x.indexOf('Method ') !== 0 || x.indexOf('Method ' + sel) === 0); });
+  var rec = cvMakeRecord(c, r, sel), cont = rec ? cvContinuity(rec, c.hist || []) : []; cont.forEach(function (k) { k.issues.forEach(function (x) { w.push(x); }); });
+  if (w.length) h += '<div class="bad" style="margin:8px 0;font-size:12px">' + w.map(function (x) { return '&#9888; ' + cvEsc(x); }).join('<br>') + '</div>';
+  h += '<details class="how" style="margin-top:10px"><summary>Calculation steps</summary><div class="hint" style="line-height:1.5">' + pg.map(function (p) { return '<b>' + p.role + ' (Peg ' + p.n + ')</b><br>' + p.steps.map(cvEsc).join('<br>'); }).join('<br><br>') + '</div></details>';
   h += '<button class="btn no-print" id="cvPrint">Print / Save as PDF</button>';
   $('cvSheet').innerHTML = h; $('cvPrint').onclick = function () { window.print(); };
 }
 function cvLive() { var on = document.querySelector('section.on'); if (!on) return; if (on.id === 's-cvc') renderCvOut(); else if (on.id === 's-cvs') renderCvs(); }
 function cvRerender() { var on = document.querySelector('section.on'); if (!on) return; if (on.id === 's-cvc') renderCvc(); else if (on.id === 's-cvs') renderCvs(); }
 function cvExcel() {
-  var q = cvRes(), r = q.r, c = S.cv, sel = c.method === 'B' ? 'B' : 'A', M2 = r[sel], BAND = 'EAF2FB';
+  var q = cvRes(), r = q.r, c = S.cv, cm = r.common, sel = c.method === 'B' ? 'B' : 'A', M2 = r[sel], BAND = 'EAF2FB';
   var cell = function (v, e) { var o = { v: v, border: true, al: 'center' }; for (var k in e) o[k] = e[k]; return o; }, T = function (t, e) { var o = { v: t }; for (var k in e) o[k] = e[k]; return [o]; }, f3 = { nf: '0.000' };
-  var r1 = [T('CULVERT SETTING-OUT SHEET: ' + (c.name || ''), { bold: true, size: 12 }), T('Method ' + sel + ' (' + (sel === 'A' ? 'road design levels' : 'previous culvert and gradient') + ') | ' + (c.orient === 'across' ? 'across the road' : 'along the road') + ' | ' + (S.setup.date || ''), { color: '404040' }), T('Levels in metres. Staff reading = HI - target. Each peg uses its own instrument setup.', { color: '404040' }), []];
-  if (M2.ok) { var pg = M2.pegs; r1.push({ cells: ['Item', 'Peg 1 (inlet)', 'Peg 2 (outlet)'].map(H), height: 30 });
+  var rg = cm.road ? (Math.round(Math.abs(cm.road.grad) * 100) / 100) + '% ' + cvDirTxt(cm.road.dir) + ' towards higher chainage' : 'not available';
+  var r1 = [T('CULVERT SETTING-OUT SHEET: ' + (c.name || ''), { bold: true, size: 12 }), T('Method ' + sel + ' (' + (sel === 'A' ? 'BSG design' : 'previous culvert and gradient') + ') | ' + (c.orient === 'across' ? 'across the road' : 'along the road') + ' | ' + cvFlowTxt(c, cm) + ' | ' + (S.setup.date || ''), { color: '404040' }), T('Levels in metres. Staff reading = HI - target. Each end uses its own instrument setup.', { color: '404040' }), []];
+  if (M2.ok) { var pg = M2.pegs; r1.push({ cells: ['Item', 'Inlet (Peg 1)', 'Outlet (Peg 2)'].map(H), height: 30 });
     r1.push([cell('Position', { bold: true }), cell(pg[0].pos), cell(pg[1].pos)]); r1.push([cell('Chainage', { bold: true }), cell(cvFmtCh(pg[0].ch)), cell(cvFmtCh(pg[1].ch))]);
-    r1.push([cell('Design RL', { bold: true }), cell(pg[0].design === null ? 'n/a' : pg[0].design, f3), cell(pg[1].design === null ? 'n/a' : pg[1].design, f3)]);
+    r1.push([cell('Design RL', { bold: true }), cell(pg[0].design === null ? 'n/a' : pg[0].design, f3), cell('from the culvert fall')]);
     r1.push([cell('Target invert RL', { bold: true }), cell(pg[0].target, { nf: '0.000', bold: true }), cell(pg[1].target, { nf: '0.000', bold: true })]);
     r1.push([cell('HI', { bold: true }), cell(pg[0].hi === null ? 'none' : pg[0].hi, f3), cell(pg[1].hi === null ? 'none' : pg[1].hi, f3)]);
     r1.push([cell('Required staff reading (m)', { bold: true }), cell(pg[0].staff === null ? 'no HI' : pg[0].staff, { nf: '0.000', bold: true, size: 12, fill: 'FFEB84' }), cell(pg[1].staff === null ? 'no HI' : pg[1].staff, { nf: '0.000', bold: true, size: 12, fill: 'FFEB84' })]);
     r1.push([cell('Required staff reading (mm)', { bold: true }), cell(pg[0].staff === null ? '' : Math.round(pg[0].staff * 1e6) / 1e3, { nf: '0' }), cell(pg[1].staff === null ? '' : Math.round(pg[1].staff * 1e6) / 1e3, { nf: '0' })]); }
   else r1.push(T('Method ' + sel + ' is not complete: ' + M2.errors.join(' '), { color: 'C00000' }));
-  r1.push([]); r1.push(T('Target = design RL + ' + c.adj + ' mm - ' + c.height + ' mm (' + (c.ref === 'internal' ? 'internal invert, bed ' + c.bed + ' mm' : 'bottom of culvert, bed included') + '). Culvert length ' + c.length + ' m, gradient ' + c.cg + '% ' + (c.cdir === 'up' ? 'rising' : 'falling') + ' Peg 1 to Peg 2.', { color: '404040' }));
-  if (sel === 'B' && r.B.info && r.B.info.slopeUsed !== null) r1.push(T('Method B gradient ' + (Math.round(r.B.info.slopeUsed * 100) / 100) + '% ' + (r.B.info.dirUsed === 'up' ? 'uphill' : 'downhill') + (r.B.info.fromDesign ? ' (from the design)' : ' (typed)'), { color: '404040' }));
-  r.warnings.filter(function (x, i, a) { return a.indexOf(x) === i && (x.indexOf('Method ') !== 0 || x.indexOf('Method ' + sel) === 0); }).forEach(function (x) { r1.push(T('Warning: ' + x, { color: 'C00000' })); });
+  r1.push([]); r1.push(T('Road design gradient (BSG): ' + rg + '. Information only: this is the road, not the culvert.', { color: '404040' }));
+  r1.push(T('Actual culvert gradient: ' + (cm.cg.used === null ? 'not set' : (Math.round(cm.cg.used * 1000) / 1000) + '% (' + (cm.cg.source === 'design' ? 'taken from the road design' : 'typed') + ')') + ', barrel length ' + c.length + ' m.', { color: '404040', bold: true }));
+  r1.push(T('Target = design RL + ' + c.adj + ' mm - ' + c.height + ' mm (' + (c.ref === 'internal' ? 'internal invert, bed ' + c.bed + ' mm' : 'bottom of culvert, bed included') + '). Outlet = inlet - culvert gradient x barrel length.', { color: '404040' }));
+  var wl = r.warnings.filter(function (x, i, a) { return a.indexOf(x) === i && (x.indexOf('Method ') !== 0 || x.indexOf('Method ' + sel) === 0); }); var rec = cvMakeRecord(c, r, sel), cont = rec ? cvContinuity(rec, c.hist || []) : []; cont.forEach(function (k) { k.issues.forEach(function (x) { wl.push(x); }); });
+  wl.forEach(function (x) { r1.push(T('Warning: ' + x, { color: 'C00000' })); });
   var sh1 = { name: 'FIELD SHEET', widths: [30, 18, 18], rows: r1 };
   var r2 = [T('COMPARISON of the two methods. Neither is chosen as correct; there is no tolerance.', { bold: true }), []];
   [0, 1].forEach(function (i) { var a = r.A.ok ? r.A.pegs[i] : null, b = r.B.ok ? r.B.pegs[i] : null, cp = r.compare ? r.compare[i] : null;
-    r2.push({ cells: ['Peg ' + (i + 1) + (i ? ' (outlet)' : ' (inlet)'), 'Method A', 'Method B'].map(H), height: 28 });
-    r2.push([cell('Chainage', { bold: true }), cell(a ? cvFmtCh(a.ch) : ''), cell(b ? cvFmtCh(b.ch) : '')]); r2.push([cell('Design RL', { bold: true }), cell(a ? a.design : '', f3), cell(b ? 'n/a' : '')]);
+    r2.push({ cells: [(i ? 'Outlet (Peg 2)' : 'Inlet (Peg 1)'), 'Method A', 'Method B'].map(H), height: 28 });
+    r2.push([cell('Chainage', { bold: true }), cell(a ? cvFmtCh(a.ch) : ''), cell(b ? cvFmtCh(b.ch) : '')]); r2.push([cell('Design RL', { bold: true }), cell(a && a.design !== null ? a.design : '', f3), cell(b ? 'n/a' : '')]);
     r2.push([cell('Target invert RL', { bold: true }), cell(a ? a.target : '', f3), cell(b ? b.target : '', f3)]); r2.push([cell('HI', { bold: true }), cell(a && a.hi !== null ? a.hi : '', f3), cell(b && b.hi !== null ? b.hi : '', f3)]);
     r2.push([cell('Staff reading (m)', { bold: true }), cell(a && a.staff !== null ? a.staff : '', f3), cell(b && b.staff !== null ? b.staff : '', f3)]);
     if (cp) r2.push([cell('Difference (mm)', { bold: true }), cell(Math.round(cp.mm * 10) / 10, { nf: '0.0', bold: true }), cell(cp.higher === 'equal' ? 'same level' : 'Method ' + cp.higher + ' is higher')]); r2.push([]); });
   var sh2 = { name: 'COMPARE', widths: [26, 18, 22], rows: r2 };
+  var hs = c.hist || [], r5 = [T('LAST THREE CULVERTS RECORDED', { bold: true }), [], { cells: ['Chainage', 'Side', 'Method', 'Road gradient', 'Road direction', 'Culvert gradient', 'Design RL', 'Inlet RL', 'Outlet RL', 'Inlet staff', 'Outlet staff', 'HI (inlet)'].map(H), height: 34 }];
+  hs.forEach(function (x, i) { var bg = i % 2 ? BAND : null, z = function (v, e) { var o = cell(v === null || v === undefined ? '' : v, e); o.fill = bg; return o; };
+    r5.push([z(cvFmtCh(x.ch), { bold: true }), z(x.side === 'L' ? 'Left' : 'Right'), z(x.method), z(x.roadGrad === null ? '' : Math.round(Math.abs(x.roadGrad) * 100) / 100, { nf: '0.00' }), z(x.roadDir ? cvDirTxt(x.roadDir) : ''), z(x.cg === null ? '' : x.cg + '% ' + (x.cgFrom === 'design' ? '(road design)' : '(typed)')), z(x.designRl, f3), z(x.inlet, f3), z(x.outlet, f3), z(x.staff1, f3), z(x.staff2, f3), z(x.hi1, f3)]); });
+  if (cont.length) { r5.push([]); r5.push(T('CONTINUITY of the current culvert with the record', { bold: true })); cont.forEach(function (k) { r5.push(T(fmtCh(k.p.ch) + ': ' + (k.ok ? 'OK' : 'CHECK') + ', invert change ' + k.mm.toFixed(1) + ' mm. ' + k.issues.concat(k.notes).join(' '), { color: k.ok ? '404040' : 'C00000' })); }); }
+  var sh5 = { name: 'RECORD', widths: [11, 8, 8, 12, 12, 18, 11, 11, 11, 11, 11, 11], rows: r5, landscape: true };
   var bk = q.bk, r3 = [{ cells: ['Station', 'BS (mm)', 'IS (mm)', 'FS (mm)', 'HI (m)', 'RL (m)', 'Remarks'].map(H), height: 28 }];
   bk.lines.forEach(function (l, i) { var bg = i % 2 ? BAND : null, z = function (v, e) { var o = cell(v === undefined ? '' : v, e); o.fill = bg; return o; }; r3.push([z(l.st, { bold: true }), z(l.bs, { nf: '0' }), z(l.is, { nf: '0' }), z(l.fs, { nf: '0' }), z(l.hi, f3), z(l.rl, f3), z(l.rem, { al: 'left' })]); });
   r3.push([]); bk.checks.forEach(function (k) { r3.push(T(k.name + ': ' + (k.n ? 'sum BS - sum FS = ' + k.a + ' mm; last RL - first RL = ' + Math.round(k.b * 1000) / 1000 + ' mm; ' + (k.ok ? 'OK' : 'CHECK') : 'no closing FS, so no arithmetic check'), { color: '404040' })); });
   var sh3 = { name: 'LEVELLING BOOK', widths: [16, 10, 10, 10, 12, 12, 34], rows: r3, landscape: true };
-  var r4 = [T('CALCULATION STEPS', { bold: true })]; [['A', r.A], ['B', r.B]].forEach(function (m) { r4.push([]); r4.push(T('Method ' + m[0], { bold: true })); if (!m[1].ok) r4.push(T('Not complete: ' + m[1].errors.join(' '), { color: 'C00000' })); else m[1].pegs.forEach(function (p) { r4.push(T('Peg ' + p.n, { bold: true })); p.steps.forEach(function (x) { r4.push(T(x)); }); }); });
-  return xlsxBuild([sh1, sh2, sh3, { name: 'STEPS', widths: [120], rows: r4 }]);
+  var r4 = [T('CALCULATION STEPS', { bold: true })]; [['A', r.A], ['B', r.B]].forEach(function (m) { r4.push([]); r4.push(T('Method ' + m[0], { bold: true })); if (!m[1].ok) r4.push(T('Not complete: ' + m[1].errors.join(' '), { color: 'C00000' })); else m[1].pegs.forEach(function (p) { r4.push(T(p.role + ' (Peg ' + p.n + ')', { bold: true })); p.steps.forEach(function (x) { r4.push(T(x)); }); }); });
+  return xlsxBuild([sh1, sh2, sh5, sh3, { name: 'STEPS', widths: [120], rows: r4 }]);
 }
 function cvInput(e) { var t = e.target, p = t.getAttribute && t.getAttribute('data-cv'); if (!p || M !== 'cv' || t.tagName === 'SELECT') return; cvSet(p, t.value);
   var sp = t.parentNode && t.parentNode.querySelector && t.parentNode.querySelector('.u'); if (sp) sp.textContent = cvEcho(t.value, t.getAttribute('data-unit')); save(); cvSetupsLive(); cvLive(); }
+function cvApplyPick() { var c = S.cv, i = c.b.pick === '' ? -1 : +c.b.pick, x = (c.hist || [])[i]; if (!x) return; var out = c.b.pickEnd !== 'in'; c.b.prevCh = cvFmtCh(out ? x.ch2 : x.ch); c.b.prevRl = cvF3(out ? x.outlet : x.inlet); c.b.mode = 'rl'; }
 function cvChange(e) { if (M !== 'cv') return; var t = e.target;
   if (t.id === 'cvDesignFile') { var f = t.files && t.files[0]; if (f) { CVDMSG = 'Reading ' + f.name + '...'; renderCvc(); loadDesignFile(f).then(function () { CVDMSG = ($('designInfo').innerText || '').trim(); renderCvc(); }); } return; }
   if (t.getAttribute && t.getAttribute('data-lib')) { if (t.value) libUse(t.value); return; }
-  var p = t.getAttribute && t.getAttribute('data-cv'); if (!p || t.tagName !== 'SELECT') return; cvSet(p, t.value); save(); cvRerender(); }
+  var p = t.getAttribute && t.getAttribute('data-cv'); if (!p || t.tagName !== 'SELECT') return; cvSet(p, t.value); if (p === 'b.pick') cvApplyPick(); save(); cvRerender(); }
 function cvClick(e) { if (M !== 'cv') return; var tg = e.target, b = tg.closest && tg.closest('[data-cvset]');
-  if (b) { var a = b.getAttribute('data-cvset').split('|'); cvSet(a[0], a[1]); save(); cvRerender(); return; }
+  if (b) { var a = b.getAttribute('data-cvset').split('|'); cvSet(a[0], a[1]); if (a[0] === 'b.pickEnd') cvApplyPick(); save(); cvRerender(); return; }
   if (tg.closest && tg.closest('[data-cvpaste]')) { var pt = $('cvPaste').value; if (!pt.trim()) { CVDMSG = 'Paste the table first.'; renderCvc(); return; } $('designText').value = pt.split('\n').slice(0, 6000).join('\n'); applyDesign(); CVDMSG = ($('designInfo').innerText || '').trim(); renderCvc(); return; }
   if (tg.closest && tg.closest('[data-cvadd]')) { if (S.cv.cps.length < 3) S.cv.cps.push({ fs: '', bs: '' }); save(); renderCvc(); return; }
   if (tg.closest && tg.closest('[data-cvdel]')) { S.cv.cps.pop(); save(); renderCvc(); return; }
+  if (tg.closest && tg.closest('[data-cvclear]')) { S.cv[tg.closest('[data-cvclear]').getAttribute('data-cvclear')] = ''; save(); renderCvc(); return; }
+  if (tg.closest && tg.closest('[data-cvrec]')) { var q = cvRes(), sel = S.cv.method === 'B' ? 'B' : 'A', rec = cvMakeRecord(S.cv, q.r, sel); if (!rec) return; S.cv.hist = cvAddRecord(S.cv.hist || [], rec); save(); renderCvc(); return; }
+  var dr = tg.closest && tg.closest('[data-delrec]'); if (dr) { if (confirm('Delete this culvert from the record?')) { S.cv.hist.splice(+dr.getAttribute('data-delrec'), 1); save(); renderCvc(); } return; }
+  if (tg.closest && tg.closest('[data-clearhist]')) { if (confirm('Clear the record of the last three culverts?')) { S.cv.hist = []; save(); renderCvc(); } return; }
   var g = tg.closest && tg.closest('[data-go]'); if (g) show(g.getAttribute('data-go')); }
 var WL = null; function keepOn() { try { if (S.setup.keepOn !== false && navigator.wakeLock) navigator.wakeLock.request('screen').then(function (l) { WL = l; }).catch(function () {}); } catch (e) {} }
 function init() {
