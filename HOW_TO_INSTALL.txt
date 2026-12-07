@@ -1,47 +1,35 @@
 LEVEL BOOK: install as an offline app (one-time, needs internet once)
 
-Easiest: GitHub Pages (free).
-1. Create a free account at github.com and sign in.
-2. Tap + (top right) > New repository. Name it: levelbook. Choose Public. Tap Create repository.
-3. Tap "uploading an existing file" (or Add file > Upload files).
-4. Upload ALL 5 files from this folder: index.html, manifest.webmanifest, sw.js, icon-192.png, icon-512.png.
-   Tap Commit changes.
-5. Go to Settings > Pages. Under "Build and deployment" choose: Deploy from a branch, Branch: main, folder: / (root). Save.
-6. Wait 1-2 minutes. Your app address is: https://YOUR-USERNAME.github.io/levelbook/
-7. On the phone open that address in Chrome ONCE with internet. Wait until the page has fully loaded.
-8. Chrome menu (three dots) > Install app (or Add to Home screen). An icon appears on the home screen.
-9. From now on open the app from the icon. It works with no signal.
+1. Create a free account at github.com. Create a public repository named: levelbook
+2. Settings > Pages > Deploy from a branch > main > / (root) > Save.
+3. Upload this folder (see ONE-COMMAND UPLOAD below). Wait 2 minutes.
+4. On the phone open https://YOUR-USERNAME.github.io/levelbook/ in Chrome ONCE with internet, then Chrome menu > Install app (or Add to Home screen).
+5. From then on open the app from the icon. It works with no signal.
 
-Updating later: upload the new index.html (and sw.js) to the same repository, replacing the old ones. Open the app once with signal, close it, open it again.
-Your readings stay on the phone. Download a backup from SAVE at every break.
-
-UPDATING (from v5 onwards)
-1. Copy the new files over the ones in your repo folder, then: git add . / git commit -m "update" / git push.
-2. Wait 2 minutes. Open the app with signal. A bar says "A new version is ready": tap Reload now.
-3. Or open SETUP, scroll down, tap "Update to the newest version". Your entries are kept.
-4. The version number shows at the top right of the app. If it does not change, GitHub has not got the new files yet.
-
-NEW IN v6: SAVE > "Start new section" keeps the design and settings and clears the readings of the job you are in (Cut / Fill or Dippings). It asks for the new start chainage. Download the Excel first. "Undo" brings the readings back once.
-
-ONE-COMMAND UPLOAD: unzip this folder, open PowerShell inside it, and run:
+ONE-COMMAND UPLOAD
+Unzip this folder, open PowerShell inside it and run:
   powershell -ExecutionPolicy Bypass -File .\update_github.ps1
-It pulls your repository, copies the new files in, commits and pushes. If it says "Nothing to upload", GitHub already has this version.
+It pulls your repository, copies index.html, sw.js, the icons, these notes AND the tests folder in, then commits and pushes.
+If it says "Nothing to upload", GitHub already has this version.
 
-NEW IN v7: a third job button, CULVERTS (beside Cut / Fill and Dippings). Tabs: LEVELS (TBM and CP levelling book), CULVERT (inputs for both methods and the side-by-side comparison), SHEET (field setting-out sheet), SAVE (Excel, backup).
-The calculation engine is tests/culvert.js. To run its 86 automated checks on your computer (needs Node.js): open PowerShell in the tests folder and run:  node t_culvert.js
+UPDATING
+After uploading, wait 2 minutes, open the app with signal and tap "Reload now" on the new-version bar,
+or open SETUP and tap "Update to the newest version". Your entries are kept. The version shows at the top right.
+Download a backup from SAVE at every break.
 
-NEW IN v8:
-- Designs are saved on the phone. Upload a design once (Cut / Fill, Dippings or Culverts) and choose it from the "Saved designs" list in any job.
-- Culverts: one screen. Uses the loaded BSG design. Each peg has a side (Left / CL / Right) and a distance from the centreline, so left and right slopes can differ. Slopes and the Method B gradient come from the design and can be overwritten.
-- RLs and readings: type metres or millimetres (1837345 or 1837.345, 1500 or 1.5). Culverts, Cut / Fill and Dippings read one unit.
-- One TBM and up to 3 CPs per culvert. Start new section starts a new culvert.
-Tests: open PowerShell in the tests folder and run:  node t_culvert.js
+AUTOMATED TESTS (culvert engine)
+The tests are in the tests folder: culvert.js (the engine), core.js and t_culvert.js.
+From v11 the upload script also puts the tests folder on GitHub (before v11 it did not, so they were missing from the repository).
+To run them you need Node.js. Open PowerShell in the folder that holds index.html and run:
+  node tests/t_culvert.js
+or open PowerShell inside the tests folder and run:
+  node t_culvert.js
+The last line shows "<number> checks, failures 0". One check confirms that index.html contains exactly the engine in tests/culvert.js.
 
-NEW IN v9: safer design upload. PDF, old .xls and other non-text files are refused with a message instead of being read. Large Excel files are read one sheet at a time (the sheet named DESIGN first). Culverts has a "paste the design table" box. A red bar at the top shows any error message with the version number.
-
-NEW IN v10 (Culverts):
-- Design method: type only the inlet chainage and its side (Left / Right). The BSG design level, the road design gradient and whether the road goes uphill or downhill are read automatically.
-- The road design gradient (information) and the actual culvert gradient are shown separately. The culvert gradient is yours to type; it is taken from the road design only when the road falls the same way the water flows, and the screen says so.
-- Across the road: the outlet is on the opposite side at the same chainage. Along the road: the outlet is one barrel length further along the flow. The outlet is worked from the inlet and the culvert gradient, so the road gradient is not counted twice.
-- Record this culvert keeps the last three culverts and checks the new level against them (road design, flow direction and your chosen gradient).
-- Method B (previous culvert) is used only when you choose it. You can pick the previous culvert from the record.
+NEW IN v11 (Culverts)
+- Continuity: road-design progression and drainage continuity are separate. Culverts that are not geometrically comparable
+  (opposite sides, different offsets, the same chainage, across-the-road culverts, opposite flow) say "Not directly comparable" instead of a rise or fall.
+  On one drain the previous OUTLET is compared with the new INLET; the water must not have to flow uphill.
+- Method B shows the BSG design RL at both pegs, the design-derived target and the difference in mm, as a reference only. Method B itself is unchanged.
+- Method A stores and shows the outlet design RL (information only; the outlet target still comes from the inlet and the culvert gradient).
+- Method B direction uses a signed new-minus-previous difference with a 0.5 mm tolerance: up, down or level.
