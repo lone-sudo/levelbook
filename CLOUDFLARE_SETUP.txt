@@ -1,0 +1,80 @@
+LEVEL BOOK: PRIVATE HOSTING WITH PERSONAL LINKS (Cloudflare, free)
+
+What this does
+- Only people you add can open the app. Each person gets their own link, set up once on their phone.
+- You see who has it, which phone and country, when they were last seen, and any refused or unknown attempts.
+- You can switch a person off, reset their phone, or delete them. Their name and serial appear on every screen, print and Excel file.
+- Your GitHub repository can be PRIVATE. GitHub only stores the code; Cloudflare shows the app.
+
+The screens on Cloudflare may be worded a little differently from this guide. If something does not match, tell me exactly what you see.
+
+BEFORE YOU START
+On your own phone, open the current app, go to SAVE and tap "Download backup". The new address is a different website to the phone, so your saved entries do not move by themselves. You restore this backup later.
+
+PART A: PUT THE APP ON CLOUDFLARE (about 20 minutes, once)
+1. Go to https://dash.cloudflare.com/sign-up and make a free account. Use a strong password and switch on two-step verification if it offers it. This account controls who can open your app.
+2. Open "Workers & Pages". Choose Create, then Pages, then Connect to Git. Choose GitHub and approve. When it asks which repositories, choose "Only select repositories" and pick levelbook.
+3. On the set-up screen:
+     Project name: something hard to guess, for example levelbook-k7x2q  (this becomes your address, levelbook-k7x2q.pages.dev)
+     Production branch: main
+     Framework preset: None
+     Build command: leave empty
+     Build output directory: type a single slash /  if it will not accept an empty box
+   Tap Save and Deploy. When it finishes, opening the address shows a page saying Level Book is not set up yet. That is correct for now.
+4. Create the storage space. In the left menu open Workers & Pages, then KV, then Create a namespace. Name it levelbook-people.
+5. Open your Pages project, then Settings, then Bindings (it may be under Functions). Add a KV namespace binding:
+     Variable name: LB_KV     (exactly like this, capital letters)
+     KV namespace: levelbook-people
+   Save. Make sure it is added for Production.
+6. In the same Settings, open Variables and Secrets. Add a variable:
+     Name: ADMIN_PASSWORD
+     Value: a long password only you know (for example four unrelated words)
+     Type: Secret
+   Save. This is the password for your admin page.
+7. In Settings, Functions, if you see an option for what happens when the daily limit is reached, choose "Fail closed". (Fail open would serve the app to everyone if the limit were ever reached.)
+8. Open Deployments and Retry the latest deployment, so the settings apply. Wait about a minute.
+9. Open https://YOUR-ADDRESS.pages.dev/admin . Sign in with the user name admin and your ADMIN_PASSWORD.
+10. Add yourself first: type your name, choose 1 phone, tap "Create their personal link". Tap "Send by WhatsApp" and send it to yourself.
+11. On your phone open that link. Tap "Set up this phone". The app opens with "Licensed to YOUR NAME" at the top. Add it to the home screen (Chrome menu, Install app).
+12. In the app go to SAVE and use "Restore a backup" with the file you downloaded before you started.
+
+PART B: TEST THAT IT REALLY IS PRIVATE (do this before sharing)
+1. On a computer, or a second phone, open the same personal link and tap the button. It must say "Already set up on another phone".
+2. On that device open the plain address. It must say "Level Book is private".
+3. On the admin page, look at section 3. Both attempts must be listed, with the country and device type.
+4. Tap "Switch off" for yourself, open the app on your phone with internet, and it must lock and offer "Download my backup". Tap "Switch back on" and open it again.
+If any of these do not behave like this, stop and tell me before you share it with anyone.
+
+PART C: CLOSE THE OLD PUBLIC COPY (only after Part B works)
+1. In GitHub, open the levelbook repository, Settings, Pages, and unpublish the site (set the source to None). The old public address then stops working.
+2. In GitHub, Settings, General, Danger Zone, Change visibility, Make private.
+3. Push a small change with update_github.ps1 and check that Cloudflare still deploys it.
+
+SHARING WITH A PERSON
+1. Admin page: type their name and create their link. Tap "Send by WhatsApp".
+2. They open the link on THEIR phone with internet and tap "Set up this phone". Then Install app. After that it works offline.
+3. Tell them: it is a personal copy for their phone only; do not forward the link; you keep a record of their name, phone type and country.
+
+WHAT THE ADMIN PAGE SHOWS
+- Not set up yet: the link has not been used.
+- Active: one or more phones are set up. Last seen is the last time that phone was online.
+- Switch off: their app locks the next time their phone is online. Their entries stay on the phone and they can still download a backup.
+- Reset phones: use when someone changes phone. The old phone stops working when it is next online.
+- Section 3: people who opened the app without a link, links used on a second phone, and new set-ups.
+
+THINGS TO KNOW
+- A phone that stays offline is not seen and cannot be switched off until it connects. The app also locks itself after 60 days without a check-in (a warning appears after 30 days). Connecting once unlocks it.
+- A new link or a switch-off can take up to about a minute to be seen everywhere. If someone sees the private page right after setting up, wait a minute and open the app again.
+- If someone clears their browser data, the app on their phone says it is not set up. Press Reset phones for them and they tap their link again.
+- It is not copy-proof. A person with a working copy could still screenshot it or save the page. Their name is on every screen, print and Excel file so a leaked copy leads back to them.
+- You record a name, a phone type and a country for each person. Tell them so. If you are unsure about privacy rules where you work, ask a lawyer.
+- Free limits (check Cloudflare for current figures): about 100,000 requests a day and 1,000 KV writes a day. A few people will not come close.
+
+UPDATING THE APP LATER
+Run update_github.ps1 as before. Cloudflare redeploys in about a minute and the app shows "A new version is ready".
+
+TROUBLESHOOTING
+- Page says "Level Book is not set up yet": the LB_KV binding is missing or the project was not redeployed after you added it.
+- Page says "Set the admin password": ADMIN_PASSWORD is missing or the project was not redeployed.
+- A link says "not valid": it was typed or copied only in part, or the person was deleted.
+- The admin page keeps asking for the password: the user name is admin and the password is the ADMIN_PASSWORD value.

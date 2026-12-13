@@ -1,35 +1,35 @@
-LEVEL BOOK: install as an offline app (one-time, needs internet once)
+LEVEL BOOK: what is in this folder and how to use it
 
-1. Create a free account at github.com. Create a public repository named: levelbook
-2. Settings > Pages > Deploy from a branch > main > / (root) > Save.
-3. Upload this folder (see ONE-COMMAND UPLOAD below). Wait 2 minutes.
-4. On the phone open https://YOUR-USERNAME.github.io/levelbook/ in Chrome ONCE with internet, then Chrome menu > Install app (or Add to Home screen).
-5. From then on open the app from the icon. It works with no signal.
+SHARING IT WITH OTHER PEOPLE (v12)
+Read CLOUDFLARE_SETUP.txt. It puts the app on Cloudflare (free) behind personal links:
+- only people you add can open it, each on their own phone;
+- you see who has it, their phone type and country, and any refused or unknown attempts;
+- you can switch a person off or reset their phone from your admin page;
+- their name and serial appear on every screen, printout and Excel file.
+Your GitHub repository can then be private.
 
-ONE-COMMAND UPLOAD
+UPLOADING A NEW VERSION
 Unzip this folder, open PowerShell inside it and run:
   powershell -ExecutionPolicy Bypass -File .\update_github.ps1
-It pulls your repository, copies index.html, sw.js, the icons, these notes AND the tests folder in, then commits and pushes.
+It pulls your repository, copies index.html, sw.js, the icons, the notes, the functions folder and the tests folder in, then commits and pushes.
 If it says "Nothing to upload", GitHub already has this version.
-
-UPDATING
-After uploading, wait 2 minutes, open the app with signal and tap "Reload now" on the new-version bar,
+Cloudflare redeploys by itself in about a minute. Open the app with signal and tap "Reload now" on the new-version bar,
 or open SETUP and tap "Update to the newest version". Your entries are kept. The version shows at the top right.
 Download a backup from SAVE at every break.
 
-AUTOMATED TESTS (culvert engine)
-The tests are in the tests folder: culvert.js (the engine), core.js and t_culvert.js.
-From v11 the upload script also puts the tests folder on GitHub (before v11 it did not, so they were missing from the repository).
-To run them you need Node.js. Open PowerShell in the folder that holds index.html and run:
-  node tests/t_culvert.js
-or open PowerShell inside the tests folder and run:
-  node t_culvert.js
-The last line shows "<number> checks, failures 0". One check confirms that index.html contains exactly the engine in tests/culvert.js.
+IF YOU STILL USE THE OLD PUBLIC GITHUB PAGES ADDRESS
+It works as before, but anyone with the link can open it. Do not share that address. Use Cloudflare instead (CLOUDFLARE_SETUP.txt).
 
-NEW IN v11 (Culverts)
-- Continuity: road-design progression and drainage continuity are separate. Culverts that are not geometrically comparable
-  (opposite sides, different offsets, the same chainage, across-the-road culverts, opposite flow) say "Not directly comparable" instead of a rise or fall.
-  On one drain the previous OUTLET is compared with the new INLET; the water must not have to flow uphill.
-- Method B shows the BSG design RL at both pegs, the design-derived target and the difference in mm, as a reference only. Method B itself is unchanged.
-- Method A stores and shows the outlet design RL (information only; the outlet target still comes from the inlet and the culvert gradient).
-- Method B direction uses a signed new-minus-previous difference with a 0.5 mm tolerance: up, down or level.
+WHAT IS IN THE FOLDERS
+- index.html, sw.js, manifest.webmanifest, icon-*.png: the app.
+- functions/: the licence gate that Cloudflare runs in front of the app (_middleware.js, _lib.js, _admin_page.js).
+- tests/: the automated tests (needs Node.js):
+    node tests/t_culvert.js    the culvert engine, and a check that index.html contains exactly tests/culvert.js
+    node tests/t_licence.js    the licence gate: activation, sharing, switching off, the admin page
+  Each ends with "<number> checks, failures 0". Run them from the folder that holds index.html, or from inside tests.
+- tests/dev_server.js: a local copy of the gate for trying it on your own computer:
+    node tests/dev_server.js   then open http://localhost:8787/admin   (user admin, password test)
+
+NEW IN v12
+- Personal links, activation on one phone, the admin page, the switch-off check, "Licensed to NAME" on screens, prints and Excel files.
+- The app locks (entries kept, backup still downloadable) when switched off, or after 60 days without checking in.

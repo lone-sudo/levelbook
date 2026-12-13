@@ -3,7 +3,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
 <title>Level book</title>
-<link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#b4530a"><link rel="apple-touch-icon" href="icon-192.png">
+<link rel="manifest" href="manifest.webmanifest" crossorigin="use-credentials"><meta name="theme-color" content="#b4530a"><link rel="apple-touch-icon" href="icon-192.png">
 <style>
 :root{
   --bg:#f5f4ef;--panel:#fbfaf7;--ink:#1c1c1a;--mute:#76746c;--line:#dcd9cf;--accent:#b4530a;--on-accent:#fff;
@@ -85,8 +85,10 @@ body[data-m=cv] .m-lv,body[data-m=cv] .m-dp,body[data-m=cv] nav [data-t=setup],b
 .pegb.up{background:var(--fs)}.pegb.dn{background:var(--th)}.pegb.zr{background:var(--tg)}
 .pegc .link{float:right}
 @media print{header,nav,.modebar,.no-print,.btn,.how,#fileWarn{display:none!important}body{padding:0}}
+.licfoot{display:none}@media print{.licfoot{display:block;position:fixed;bottom:3px;left:8px;font-size:10px;color:#666}}
 </style></head><body>
 <header><div id="ttl">Level book</div><div><span class="hint" id="ver" style="margin-right:12px"></span><button class="link" id="install" style="display:none;margin-right:14px">Install app</button><button class="link" id="theme">Dark</button></div></header>
+<div id="licBar" class="no-print" style="display:none;padding:3px 14px;font-size:11px;color:var(--mute)"></div><div id="licFoot" class="licfoot"></div><div id="licLock" style="display:none;position:fixed;top:0;left:0;right:0;bottom:0;z-index:99;background:var(--bg);padding:28px 20px;overflow:auto"></div>
 <div class="modebar"><button data-mode="lv">Cut / Fill</button><button data-mode="dp">Dippings</button><button data-mode="cv">Culverts</button></div>
 <div id="fileWarn" class="note" style="display:none;margin:0"></div>
 <div id="errBar" class="bad" style="display:none;margin:0;padding:8px 14px;font-size:12px"></div>
@@ -1060,7 +1062,7 @@ function shareXlsx() { readSetup(); var data = buildExcel(), name = stamp() + '_
   if (navigator.canShare && navigator.canShare({ files: [file] })) navigator.share({ files: [file], title: name }).then(marked).catch(function () {}); else { dl(name, data, type); marked(); } }
 
 /* ================= DIPPINGS: peg markings and design dipping targets ================= */
-var APP_VERSION = 'v11', DIPSRC = 'rd', DIPT = 'tape';
+var APP_VERSION = 'v12', DIPSRC = 'rd', DIPT = 'tape';
 function curHi() { recalc(); var h = null, lp = 0; R.rows.forEach(function (o) { if (o.hi !== null) h = o.hi; if (o.loop) lp = o.loop; }); return { hi: h, loop: lp }; }
 function dipLoops() {   // one summary per levelling run; distance for k*sqrt(km) comes from the pegs (a dippings job has no chainage readings)
   recalc(); var s = S.setup, L = {}, order = [];
@@ -1210,7 +1212,33 @@ function updateApp() {   // clears the saved app files only; readings and settin
 }
 window.addEventListener('error', function (e) { var b = document.getElementById('errBar'); if (b) { b.style.display = 'block'; b.textContent = 'Problem: ' + (e.message || 'unknown') + ' (' + APP_VERSION + '). Please send me this message.'; } });
 window.addEventListener('unhandledrejection', function (e) { var b = document.getElementById('errBar'); if (b) { b.style.display = 'block'; b.textContent = 'Problem: ' + ((e.reason && e.reason.message) || 'unknown') + ' (' + APP_VERSION + '). Please send me this message.'; } });
+/* ================= LICENCE: the name shown on screen, in prints and in Excel, and the check-in with the server ================= */
+var LICK = 'levelbook_licence', LICOK = 'levelbook_licence_ok', LIC_WARN_DAYS = 30, LIC_LOCK_DAYS = 60, LIC = null;
+function licLoad() { var L = window.__LICENSEE; if (L && L.name) { try { localStorage.setItem(LICK, JSON.stringify(L)); } catch (e) {} return L; } try { return JSON.parse(localStorage.getItem(LICK) || 'null'); } catch (e) { return null; } }
+function licText() { return LIC ? 'Licensed to ' + LIC.name + ' \u00b7 ' + LIC.serial : ''; }
+function licShow() { var t = licText(), b = $('licBar'), f = $('licFoot'); if (b) { b.textContent = t; b.style.display = t ? '' : 'none'; } if (f) f.textContent = t ? t + ' \u00b7 ' + APP_VERSION : ''; }
+function licLock(msg, retry) { var e = $('licLock'); e.innerHTML = '<h2 style="margin-top:0">Level Book is locked</h2><p>' + msg + '</p><p class="hint">Your entries are safe on this phone. You can download a backup first.</p><button class="btn" id="licBk">Download my backup</button>' + (retry ? '<button class="btn ghost" id="licRetry">Try again</button>' : ''); e.style.display = 'block'; $('licBk').onclick = function () { $('dlJson').click(); }; if (retry) $('licRetry').onclick = function () { licCheck(); }; }
+function licUnlock() { var e = $('licLock'); if (e) e.style.display = 'none'; }
+function licAgeCheck() { var ok = +localStorage.getItem(LICOK) || 0; if (!ok) { try { localStorage.setItem(LICOK, String(Date.now())); } catch (e) {} return; }
+  var days = (Date.now() - ok) / 86400000; if (days > LIC_LOCK_DAYS) licLock('This copy has not been able to check its licence for ' + Math.floor(days) + ' days. Connect to the internet to renew it.', true);
+  else if (days > LIC_WARN_DAYS) { var b = $('licBar'); if (b) { b.style.display = ''; b.innerHTML = licText() + ' &middot; <b>Connect to the internet soon to renew your licence (' + Math.floor(days) + ' days since the last check).</b>'; } } }
+function licCheck() {
+  if (!LIC || !/^https?:$/.test(location.protocol)) return;
+  fetch('/api/ping?v=' + APP_VERSION, { credentials: 'same-origin', cache: 'no-store' }).then(function (r) { return r.json().then(function (j) { return { s: r.status, j: j }; }, function () { return { s: r.status, j: null }; }); }).then(function (x) {
+    if (x.j && x.j.ok) { try { localStorage.setItem(LICOK, String(Date.now())); if (x.j.name) { LIC = { name: x.j.name, serial: x.j.serial }; localStorage.setItem(LICK, JSON.stringify(LIC)); } } catch (e) {} licUnlock(); licShow(); }
+    else if (x.j && x.j.ok === false && (x.j.reason === 'revoked' || x.j.reason === 'unknown')) licLock(x.j.reason === 'revoked' ? 'This copy has been switched off by the owner. Please contact the person who gave it to you.' : 'This phone is not set up. Open your personal link again, or ask the owner for a new one.', true);
+    else if (x.s >= 500) licAgeCheck();
+  }).catch(function () { licAgeCheck(); });
+}
+function licInit() {
+  LIC = licLoad(); licShow(); if (!LIC) return;
+  var xb = xlsxBuild; xlsxBuild = function (sheets) { var line = licText() + ' | ' + APP_VERSION + ' | ' + new Date().toISOString().slice(0, 10), s0 = sheets[0];
+    if (s0 && s0.rows) { s0.rows.push([]); s0.rows.push([{ v: line, italic: true, color: '808080' }]); }
+    return xb(sheets.concat([{ name: 'LICENCE', widths: [80], rows: [[{ v: 'LEVEL BOOK', bold: true, size: 12 }], [], [{ v: line }], [{ v: 'Personal licence. Not to be shared or copied without the owner\'s knowledge.', italic: true, color: '808080' }]] }])); };
+  window.addEventListener('online', licCheck); licCheck();
+}
 function pwa() {
+  licInit();
   var web = /^https?:$/.test(location.protocol), had = !!(navigator.serviceWorker && navigator.serviceWorker.controller);
   $('ver').textContent = APP_VERSION; $('ver2').textContent = APP_VERSION; if (!web) $('updBox').style.display = 'none';
   if (web && 'serviceWorker' in navigator) {
