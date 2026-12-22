@@ -1,0 +1,28 @@
+const { chromium } = require('playwright'); const { staticServer } = require('./servers'); const fs = require('fs');
+const ROOT = process.argv[2], OUT = '/tmp/cv2'; fs.mkdirSync(OUT, { recursive: true });
+const R = []; const rec = (n, ok, note) => { R.push(ok); console.log((ok ? 'PASS ' : 'FAIL ') + n + (note ? '  -> ' + note : '')); };
+let DESIGN = 'Station,Slope L,CL,Slope R\n'; for (let m = 2640; m <= 2760; m += 20) DESIGN += `${Math.floor(m / 1000)}+${String(m % 1000).padStart(3, '0')},-0.025,${(1837.1 - 0.006 * (m - 2640)).toFixed(3)},-0.025\n`;
+(async () => {
+  const srv = await staticServer(ROOT, 8911, ''); const b = await chromium.launch(); const ctx = await b.newContext({ viewport: { width: 412, height: 915 }, acceptDownloads: true }); const page = await ctx.newPage(); page.setDefaultTimeout(5000); const errs = [];
+  page.on('pageerror', (e) => errs.push(e.message)); page.on('dialog', (d) => d.accept());
+  await page.goto(srv.url + '/'); await page.click('[data-mode=cv]'); await page.fill('#cvPaste', DESIGN); await page.click('[data-cvpaste]');
+  const f = async (p, v) => { await page.fill('[data-cv="' + p + '"]', v); await page.waitForTimeout(60); }; const set = async (k, v) => { await page.click('[data-cvset="' + k + '|' + v + '"]'); await page.waitForTimeout(60); };
+  await f('tbm.name', 'IKR 14'); await f('tbm.rl', '1837.345'); await f('tbm.bs', '1500');
+  await page.click('[data-cvadd]'); await f('cps.0.fs', '1200'); await f('cps.0.bs', '1400');
+  const setups = (await page.textContent('#cvSetups')).replace(/\s+/g, ' '); rec('two setups listed with HI 1838.845 and 1839.045', /1838\.845/.test(setups) && /1839\.045/.test(setups), setups.slice(0, 120));
+  await set('orient', 'along'); await set('flow', 'inc'); await set('side', 'R'); await f('ch', '2+680'); await f('length', '10'); await f('cg', '1.5'); await f('name', 'C1');
+  await page.selectOption('[data-cv="p1.hiSel"]', 'S1').catch((e) => console.log('   p1 select:', e.message.split('\n')[0])); await page.selectOption('[data-cv="p2.hiSel"]', 'S2').catch(() => {});
+  await page.waitForTimeout(250); let out = (await page.textContent('#cvOut')).replace(/\s+/g, ' '); console.log('   ', out.slice(0, 420));
+  rec('along: inlet 1836.373 / outlet 1836.223 shown', /1836\.37[23]/.test(out) && /1836\.22[23]/.test(out));
+  rec('along: staff 2.473 (S1) and 2.823 (S2)', /2\.473/.test(out) && /2\.823/.test(out));
+  rec('outlet chainage 2+690 shown', /2\+690/.test(out));
+  await page.click('summary:has-text("Target = design")'); await set('ref', 'internal'); await f('bed', '100'); await page.waitForTimeout(200); out = (await page.textContent('#cvOut')).replace(/\s+/g, ' '); rec('internal invert + 100 mm bed: inlet 1836.472/473', /1836\.47[23]/.test(out));
+  await set('ref', 'bottom'); await page.waitForTimeout(150);
+  await page.click('[data-cvrec]'); await page.waitForTimeout(150);
+  await f('ch', '2+700'); await f('name', 'C2'); await page.waitForTimeout(250); out = (await page.textContent('#cvOut')).replace(/\s+/g, ' ');
+  rec('second culvert shows the drainage continuity UPHILL warning (30.0 mm)', /UPHILL/.test(out) && /30\.0 mm/.test(out), (out.match(/Drainage continuity[^.]*\./) || [''])[0].slice(0, 130));
+  await page.click('[data-cvrec]'); await page.click('nav [data-t=cvs]'); await page.waitForTimeout(200);
+  const sheet = (await page.textContent('#cvSheet')).replace(/\s+/g, ' '); rec('field sheet lists both culverts', /2\+680/.test(sheet) && /2\+700/.test(sheet), sheet.slice(0, 160));
+  await page.click('nav [data-t=exp]'); const [dl] = await Promise.all([page.waitForEvent('download'), page.click('#dlCv')]); await dl.saveAs(OUT + '/cv.xlsx');
+  rec('no page errors', errs.length === 0, errs.join('|')); await b.close(); srv.server.close(); console.log('\n' + R.length + ' checks, failures ' + R.filter((x) => !x).length);
+})().catch((e) => { console.error('HARNESS ERROR', e.message.split('\n').slice(0, 3).join(' | ')); process.exit(1); });

@@ -1,0 +1,158 @@
+</style></head><body>
+<header><div id="ttl">Level book</div><div><span class="hint" id="ver" style="margin-right:12px"></span><button class="link" id="install" style="display:none;margin-right:14px">Install app</button><button class="link" id="theme">Dark</button></div></header>
+<div id="licBar" class="no-print" style="display:none;padding:3px 14px;font-size:11px;color:var(--mute)"></div><div id="licFoot" class="licfoot"></div><div id="licLock" style="display:none;position:fixed;top:0;left:0;right:0;bottom:0;z-index:99;background:var(--bg);padding:28px 20px;overflow:auto"></div>
+<div class="modebar"><button data-mode="lv">Cut / Fill</button><button data-mode="dp">Dippings</button><button data-mode="cv">Culverts</button></div>
+<div id="fileWarn" class="note" style="display:none;margin:0"></div>
+<div id="errBar" class="bad" style="display:none;margin:0;padding:8px 14px;font-size:12px"></div>
+<div id="updBar" class="note" style="display:none;margin:0"><b>A new version is ready.</b> <button class="link" id="updNow">Reload now</button></div>
+
+<section id="s-setup" class="on">
+ <details class="how" open><summary>How this works</summary>
+ <ol class="m-lv"><li>On this page: type the job, pick the layer, load the design, set the start chainage.</li><li>ENTRY: add the TBM, then the five readings of each chainage.</li><li>Add a CP whenever you move the instrument. Finish with an FS check on a known TBM.</li><li>RESULTS shows cut and fill. SAVE downloads the Excel.</li></ol>
+ <ol class="m-dp"><li>On this page: type the job, pick the layer being dipped (TSG adds 150 mm to the BSG design), load the BSG design.</li><li>LEVELS: add the TBM, a CP each time you move, and an FS check on a known TBM.</li><li>PEGS: type the left and right peg readings. The app gives the mark to write on each peg and the dipping targets.</li><li>SAVE downloads the Excel.</li></ol></details>
+ <h2>1 · Job</h2>
+ <label>Project</label><input id="title" placeholder="Road name">
+ <div class="grid"><div><label>Layer</label><input id="layer" placeholder="TSG"></div><div><label>Added to design (mm)</label><input id="offsetMm" type="number" inputmode="decimal" value="0"></div></div>
+ <div class="seg2" id="layerSeg"><button data-lay="BSG" data-off="0">BSG 0</button><button data-lay="TSG" data-off="150">TSG +150</button><button data-lay="SUB-BASE" data-off="325">SUB-BASE +325</button></div>
+ <div class="hint m-lv">Tap the layer you are checking. The design is the BSG design plus the layers built so far.</div><div class="hint m-dp">Tap the layer you are dipping. For TSG the reference RL is the BSG centre RL + 150 + 300 mm.</div>
+ <div class="grid"><div><label>Start chainage</label><input id="start" placeholder="2+640"></div><div><label>Interval (m)</label><input id="interval" type="number" inputmode="decimal" value="20"></div></div>
+ <h2>2 · Design</h2>
+ <textarea id="designText" placeholder="Or paste the table here: Station, Slope L, CL, Slope R (or the levels at 3L and 3R)"></textarea>
+ <input id="designFile" type="file" accept=".xlsx,.csv,.txt,.tsv" style="margin-top:8px"><div class="hint">Choose the engineer's Excel (.xlsx), CSV or text file, or paste the table above.</div>
+ <button class="btn ghost" id="applyDesign">Load design</button><div id="designInfo" class="hint"></div>
+ <label>Saved designs (kept on this phone, shared by all three jobs)<select id="libSel"></select></label>
+ <button class="link" id="libDel">Delete the selected saved design</button>
+ <details><summary>More settings</summary>
+  <div class="grid"><div><label>TBM tolerance (mm)</label><input id="tbmTol" type="number" inputmode="decimal" value="10"></div><div><label>Jump alert (mm)</label><input id="jumpTol" type="number" inputmode="decimal" value="250"></div></div>
+  <div class="hint">Jump alert: a point differing this much from the same point on the previous chainage is flagged.</div>
+  <label>Closure tolerance k (mm per sqrt km)</label><input id="tolK" type="number" inputmode="decimal" placeholder="blank = use the flat tolerance">
+  <div class="hint">Type e.g. 12 to use 12 x sqrt(km levelled) for each loop between known TBMs.</div>
+  <div class="grid"><div><label>Date</label><input id="date" type="date"></div><div><label>Leveller</label><input id="leveller"></div></div>
+  <div class="grid"><div><label>Instrument</label><input id="instrument" placeholder="make / serial"></div><div><label>Weather</label><input id="weather"></div></div>
+  <label class="chk"><input id="keepOn" type="checkbox" checked> Keep the screen on while entering</label></details>
+ <details id="tools"><summary>Field tools: design check and instrument check</summary>
+  <h2 style="margin-top:12px">Design and set-out check</h2>
+  <div class="grid"><div><label>Chainage</label><input id="tkCh" placeholder="2+645"></div><div><label>HI (mm)</label><input id="tkHi" type="number" inputmode="decimal"></div></div>
+  <div class="hint">The design level at any chainage, and the staff reading that sets that level.</div>
+  <div style="overflow-x:auto"><table id="tkT" class="mini"></table></div>
+  <h2>Instrument check (two-peg test)</h2>
+  <div class="hint">Pegs A and B about 60 m apart. Set-up 1: instrument half-way between them. Set-up 2: instrument in line, 2 to 3 m beyond B. Staff readings in mm.</div>
+  <div class="grid"><div><label>Distance A to B (m)</label><input id="tpD" type="number" inputmode="decimal"></div><div><label>Tolerance (mm per 100 m), optional</label><input id="tpTol" type="number" inputmode="decimal" placeholder="your specification"></div></div>
+  <div class="grid"><div><label>Set-up 1: staff on A</label><input id="tp1a" type="number" inputmode="decimal"></div><div><label>Set-up 1: staff on B</label><input id="tp1b" type="number" inputmode="decimal"></div></div>
+  <div class="grid"><div><label>Set-up 2: staff on A</label><input id="tp2a" type="number" inputmode="decimal"></div><div><label>Set-up 2: staff on B</label><input id="tp2b" type="number" inputmode="decimal"></div></div>
+  <div id="tpOut" style="margin-top:8px"></div></details>
+ <button class="btn" id="toEntry">Start</button>
+ <div id="updBox" class="hint" style="margin-top:18px">App version <b id="ver2"></b>. <button class="link" id="updApp">Update to the newest version</button><br>Needs signal. Your entries are kept.</div>
+</section>
+
+<section id="s-entry">
+ <details class="how" open><summary>How to use this screen</summary>
+ <ol class="m-lv"><li>Add the TBM (benchmark) first: tap TBM below.</li><li>Type the five readings for the chainage, then tap Add chainage.</li><li>Moved the instrument? Tap CP. Finished? Tap FS check on a known TBM.</li></ol>
+ <ol class="m-dp"><li>Tap TBM and type the BS and the benchmark level.</li><li>Go to PEGS and add the pegs. Come back here to add a CP each time you move the instrument.</li><li>End with an FS check on a known TBM. The pegs are only approved if the check is within tolerance.</li></ol></details>
+ <div id="dipHi2" class="hint m-dp" style="margin-bottom:8px"></div>
+ <div id="dipClose" class="m-dp"></div>
+ <div id="readout" class="m-lv"><div id="chn">-</div><div id="chsub"></div></div>
+ <div id="done" class="m-lv"></div><div id="unsavedE" class="hint"></div>
+ <div class="mode m-lv"><button id="mForm" class="on">Chainage</button><button id="mBatch">Batch</button></div>
+ <div id="formBox" class="m-lv"><div id="pts"></div><button class="btn" id="addForm">Add chainage</button></div>
+ <div id="batchBox" class="m-lv" style="display:none">
+  <textarea id="batchIn" placeholder="Type or paste readings in book order, separated by spaces or new lines&#10;1249 1200 1298 1266 1384"></textarea>
+  <div class="hint" id="batchInfo">0 readings</div>
+  <button class="btn" id="addBatch">Add all</button>
+ </div>
+ <div id="msg"></div>
+ <div class="seg"><button data-ev="tbm">TBM</button><button data-ev="cp">CP</button><button data-ev="fs">FS check</button><button data-ev="rs">Restart</button></div>
+ <div id="ev-tbm" class="ev"><label style="margin-top:0">Benchmark name</label><input id="tbmName" placeholder="IKR02"><div class="grid"><div><label>BS (mm)</label><input id="tbmBs" type="number" inputmode="numeric"></div><div><label>TBM RL (mm or m) <span class="u" id="tbmEcho"></span></label><input id="tbmRl" type="number" inputmode="numeric"></div></div><button class="btn" id="okTbm">Add TBM</button></div>
+ <div id="ev-cp" class="ev"><div class="grid"><div><label style="margin-top:0">FS (mm)</label><input id="cpFs" type="number" inputmode="numeric"></div><div><label style="margin-top:0">New BS (mm)</label><input id="cpBs" type="number" inputmode="numeric"></div></div><button class="btn" id="okCp">Add change point</button></div>
+ <div id="ev-fs" class="ev"><div class="grid"><div><label style="margin-top:0">FS (mm)</label><input id="fsFs" type="number" inputmode="numeric"></div><div><label style="margin-top:0">TBM RL (mm or m) <span class="u" id="fsEcho"></span></label><input id="fsRl" type="number" inputmode="numeric"></div></div><div class="hint">Leave the RL empty if it is on the BS row that follows.</div><button class="btn" id="okFs">Add check</button></div>
+ <div id="ev-rs" class="ev"><label style="margin-top:0">Restart at chainage</label><input id="rsCh" placeholder="3+740"><button class="btn" id="okRs">Set</button></div>
+ <button class="btn danger" id="undo">Undo last entry</button>
+</section>
+
+<section id="s-dip">
+ <details class="how" open><summary>Instructions (read once)</summary><ol>
+  <li>Level the pegs in LEVELS first: TBM, a CP each time you move, and an FS check on a known TBM.</li>
+  <li>Type the chainage and the LEFT and RIGHT peg readings below. The number in each box is what you write on that peg.</li>
+  <li><b>+ number</b>: put the ruler on top of the peg and measure that many cm UP. The building line is ABOVE the peg top.</li>
+  <li><b>&minus; number</b>: measure that many cm DOWN from the peg top. The building line is BELOW the peg top.</li>
+  <li><b>0</b>: the building line is at the peg top. Brackets show the exact value before rounding.</li>
+  <li>Dipping targets are the tape readings from the building line down at 4.5L, centre (always 30) and 4.5R. They come from the design only.</li></ol></details>
+ <div id="dipHi" class="hint"></div>
+ <div id="dipClose2"></div>
+ <h2>1 · Add pegs</h2>
+ <div class="grid"><div><label>Chainage</label><input id="dChn" placeholder="2+640"></div><div><label>Values typed are</label><div class="seg2" style="margin:0"><button id="dRd" class="on">Staff reading</button><button id="dRl">RL</button></div></div></div>
+ <div class="grid"><div><label>LEFT peg (mm)</label><input id="dL" type="number" inputmode="numeric"></div><div><label>RIGHT peg (mm)</label><input id="dR" type="number" inputmode="numeric"></div></div>
+ <div id="dipPv" class="note"></div>
+ <button class="btn" id="dAdd">Add pegs</button><div id="dMsg" class="hint"></div>
+ <h2>2 · Peg markings</h2><div id="dipCards"></div>
+ <h2>3 · Dipping targets (cm)</h2>
+ <div class="seg2" style="margin:0 0 8px"><button id="tTape" class="on">Tape (3 positions)</button><button id="tDev">Device (5 positions)</button></div>
+ <div class="grid"><div><label>From chainage</label><input id="dFrom"></div><div><label>To chainage</label><input id="dTo"></div></div>
+ <div style="overflow-x:auto;margin-top:8px"><table id="dipTargets"></table></div>
+ <div class="hint">Tape: 300 mm + (centre design RL minus 3L or 3R design RL), the manual shortcut. Device: the true target at each of the five positions = reference RL minus the design level there (centre always 30). Rounded to the nearest cm; grey = exact. * = interpolated. Design targets only: no cut or fill instructions.</div>
+ <button class="btn ghost no-print" id="dPrint">Print / Save as PDF</button>
+</section>
+
+<section id="s-cvc">
+ <details class="how"><summary>Instructions</summary><ol>
+  <li>Load or choose the BSG design. Enter the TBM and up to 3 CPs. Choose the method and fill in the culvert and pegs.</li>
+  <li>Type RLs and readings in mm or metres (1837345 or 1837.345, 1500 or 1.5). The app reads one unit and shows what it understood.</li>
+  <li>Slopes taken from the design can be overwritten. Both methods are shown together; you choose which one the field sheet uses.</li></ol></details>
+ <div id="cvForm"></div><div id="cvOut"></div>
+</section>
+<section id="s-cvs"><div id="cvSheet"></div></section>
+
+<section id="s-log"><h2>Log <span style="text-transform:none;letter-spacing:0">(tap a row to edit or delete it)</span></h2><div style="overflow-x:auto"><table id="logT"></table></div></section>
+
+<section id="s-res">
+ <h2>Basis</h2>
+ <div class="seg2"><button id="bReal" class="on">Surveyed (real)</button><button id="bCl">After closure</button></div>
+ <div id="basisNote" class="hint"></div>
+ <h2>Totals</h2><div id="tot"></div>
+ <h2>Fill and trim</h2>
+ <div class="grid"><div><label>Road width (m)</label><input id="width" type="number" inputmode="decimal" value="9"></div><div><label>Length per chainage (m)</label><input id="length" type="number" inputmode="decimal" value="20"></div></div>
+ <div class="grid"><div><label>Truck (m3)</label><input id="truck" type="number" inputmode="decimal" placeholder="10"></div><div><label>Bulking</label><input id="bulking" type="number" inputmode="decimal" value="1"></div></div>
+ <div id="vol" style="margin-top:8px"></div>
+ <h2>TBM closure</h2><div id="chk"></div><div class="hint" style="margin-top:6px">The closure adjustment spreads each loop's misclosure over its set-ups: readings in set-up j of n are corrected by -misclosure x (j-1)/n. Use the Basis switch above to see the results after it. Set the tolerance in SETUP, More settings.</div>
+ <h2>Things to check</h2><div id="probs"></div>
+ <h2>Chainages (mm, + fill, - cut)</h2><div style="overflow-x:auto"><table id="chT"></table></div>
+</section>
+
+<section id="s-exp">
+ <div class="m-lv"><h2>Download everything</h2>
+ <button class="btn" id="dlXlsx" style="margin-top:0">Download Excel</button>
+ <button class="btn ghost" id="shXlsx">Share Excel</button>
+ <div class="hint">One Excel file with the level book (reduced levels, design, cut and fill, TBM checks, closure), the chainage results with flags and volumes, the TBM and closure table, and a summary. A blank row separates each chainage.</div>
+ <div id="unsaved" class="hint" style="margin-top:8px"></div>
+ <h2>For the script</h2>
+ <button class="btn ghost" id="dlCsv" style="margin-top:0">Download readings (CSV)</button>
+ <div class="hint">Only the typed readings: REMARKS, BS, IS, FS, TBM_RL, CHAINAGE. Use it with the script or send it to Claude.</div>
+ </div>
+ <div class="m-dp"><h2>Download everything</h2>
+ <button class="btn" id="dlDip" style="margin-top:0">Download Excel</button>
+ <button class="btn ghost" id="shDip">Share Excel</button>
+ <div class="hint">One Excel file: PEG MARKINGS (with the signs), DIPPING TARGETS, FIELD BOOK (BS, IS, FS, CP, RL, remarks, pegs), and CLOSURE.</div>
+ <div id="unsavedD" class="hint" style="margin-top:8px"></div></div>
+ <div class="m-cv"><h2>Download everything</h2>
+ <button class="btn" id="dlCv" style="margin-top:0">Download Excel</button>
+ <button class="btn ghost" id="shCv">Share Excel</button>
+ <div class="hint">One Excel file: the FIELD SHEET for the chosen method, the COMPARE sheet for both methods, the LEVELLING BOOK and the calculation STEPS.</div></div>
+ <h2>Start a new section</h2>
+ <div class="hint">Keeps the design and all settings. Clears the readings of the job you are in (<span class="m-lv">Cut / Fill</span><span class="m-dp">Dippings</span><span class="m-cv">Culverts: the levels, pegs and method inputs of the current culvert</span>). Download the Excel first. You can undo it once.</div>
+ <button class="btn ghost" id="newSec">Start new section</button>
+ <button class="link" id="undoSec" style="display:none;margin-top:6px">Undo the last "start new section"</button>
+ <h2>Backup (all three jobs)</h2>
+ <div class="hint">Download a backup at every break. It holds Cut / Fill, Dippings and Culverts together, with the saved designs.</div>
+ <button class="btn ghost" id="dlJson" style="margin-top:0">Download backup</button>
+ <label>Restore a backup</label><input id="upJson" type="file" accept=".json">
+ <button class="btn danger" id="reset">Clear this job</button>
+ <button class="link" id="undoPrev" style="display:none;margin-top:6px"></button>
+</section>
+
+<div id="edit" class="edit"><b id="edTitle">Edit row</b>
+ <label>Remarks</label><input id="edRem">
+ <div class="grid"><div><label>BS</label><input id="edBs" type="number" inputmode="numeric"></div><div><label>IS</label><input id="edIs" type="number" inputmode="numeric"></div></div>
+ <div class="grid"><div><label>FS</label><input id="edFs" type="number" inputmode="numeric"></div><div><label>TBM RL</label><input id="edTbm" type="number" inputmode="numeric"></div></div>
+ <button class="btn" id="edSave">Save changes</button><button class="btn danger" id="edDel">Delete this row</button><button class="btn ghost" id="edCancel">Cancel</button></div>
+<nav><button data-t="setup" class="on">SETUP</button><button data-t="entry">ENTRY</button><button data-t="dip">PEGS</button><button data-t="cvc">CULVERT</button><button data-t="cvs">SHEET</button><button data-t="log">LOG</button><button data-t="res">RESULTS</button><button data-t="exp">SAVE</button></nav>
+<script>

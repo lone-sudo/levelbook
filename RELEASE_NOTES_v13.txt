@@ -1,0 +1,52 @@
+LEVEL BOOK v13: what changed (nothing in the calculations or field rules was changed)
+
+FIXED: the app not opening offline
+1. "Update to the newest version" used to delete the saved copy of the app BEFORE checking for signal. With no signal the app then
+   could not open at all. It now fetches the newest copy first; with no signal it says so and changes nothing.
+2. On Cloudflare the home-screen icon opens /index.html, which Cloudflare redirects. The saved copy of a redirected page cannot open
+   offline, so the installed app would have failed. The saved copies are now cleaned, the icon opens the main address, and any
+   address opens the saved app when there is no signal.
+3. The background refresh of the saved copy is now allowed to finish. Update bar behaviour is unchanged.
+
+FIXED: other faults found
+4. Saved designs: an Excel (.xlsx) upload was never added to the saved-designs list, and its file name then stuck to the next design you pasted.
+5. Dippings: From / To chainage kept the OLD design's range after you loaded a new design, so the targets table showed NO DESIGN.
+6. Dippings: deleting or undoing a level-book row could leave pegs pointing at the wrong row (wrong place in the Excel FIELD BOOK, or missing).
+7. Log: editing a TBM RL typed in metres was stored as millimetres. It now accepts mm or m like everywhere else.
+8. Restore backup replaced your data without asking. It now asks, keeps a safety copy and can be undone (SAVE: "Undo the last restore or clear").
+9. "Clear everything" only clears the job you are in. It is now called "Clear this job", names the job, keeps a safety copy and can be undone.
+10. Long target tables (over 300 chainages on screen, 1000 in Excel) were cut off silently. They now say so.
+
+SAFER
+11. Settings you type (project, start chainage, layer, tolerances...) are saved as you type and when the page goes to the background.
+    Android can close the page while the file picker is open; nothing typed is lost now. This is the most likely cause of the
+    "file upload closes the app" report (not confirmed on a phone).
+12. The app reopens on the screen you were on.
+13. One unit for staff readings: millimetres. A reading typed in metres is converted automatically, the same way Culverts already does:
+    a number WITH a decimal point and below 15 is metres (1.249 becomes 1249 mm, 1,5 becomes 1500 mm). This applies in ENTRY, batch, CP, FS, TBM,
+    Dippings pegs, the log editor and the two-peg test, and the screen says "Typed in metres: read as millimetres". Whole numbers are never
+    converted, and 1249.5 stays 1249.5 mm. In batch, use a point (not a comma) for decimals, because a comma separates readings.
+    RLs and HI already accepted metres or mm (10,000 or more is mm) and still do; Culverts is unchanged.
+14. TBM RL and FS-check RL show what the app understood ("= 1837.345 m").
+18. Culverts: tapping "Internal invert" shut the target panel, hiding the Bed thickness box. The panel now stays open.
+
+NEW (SETUP > Field tools)
+15. Design and set-out check: type a chainage, see the design level at 4.5L, 3L, CL, 3R, 4.5R (layer included) and the staff reading
+    that sets each level (staff = HI minus design). Uses the current HI or one you type.
+16. Instrument check (two-peg test): gives the collimation error over the distance, per 100 m and at a 30 m sight, and WITHIN / OUTSIDE
+    against a tolerance YOU type (no tolerance is assumed).
+
+BUILD
+17. index.html is now built from src/ (tools/build.js). tests/t_build.js proves they match. The two engines are unchanged.
+
+CULVERTS CHECKED (second pass)
+- 34 hand-calculated checks (tests/t_culvert2.js) and a screen test: along the road in both flow directions, internal invert with a bed,
+  gradient from the design, CPs with a separate HI per end, extrapolation, Method B (typed, staff reading, from the design), metres or mm
+  typed, the continuity check, the last-three record and the Excel sheets. No calculation fault found.
+
+NOT CHANGED, FOR YOUR DECISION
+- A level is rounded to whole mm when the difference is worked out (RED is a whole number in the book). Your rule says never round
+  intermediate values; the tests expect the current behaviour, so it was left alone.
+- Half-millimetre values (for example a target of exactly 1836.3725) can show as 1836.372 or 1836.373 at three decimals, because of how
+  the browser rounds. The staff reading in mm (one decimal) is exact. Nothing was changed.
+- Not yet verified on a real phone or on real Cloudflare. See the reply for exactly what was tested.

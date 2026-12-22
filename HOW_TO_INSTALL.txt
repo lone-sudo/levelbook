@@ -1,5 +1,7 @@
 LEVEL BOOK: what is in this folder and how to use it
 
+NEW IN v13: read RELEASE_NOTES_v13.txt (offline fixes, safer Update / Restore / Clear, unit guard, field tools).
+
 SHARING IT WITH OTHER PEOPLE (v12)
 Read CLOUDFLARE_SETUP.txt. It puts the app on Cloudflare (free) behind personal links:
 - only people you add can open it, each on their own phone;
@@ -11,7 +13,7 @@ Your GitHub repository can then be private.
 UPLOADING A NEW VERSION
 Unzip this folder, open PowerShell inside it and run:
   powershell -ExecutionPolicy Bypass -File .\update_github.ps1
-It pulls your repository, copies index.html, sw.js, the icons, the notes, the functions folder and the tests folder in, then commits and pushes.
+It pulls your repository, copies index.html, sw.js, the icons, the notes, the functions, tests, src and tools folders in, then commits and pushes.
 If it says "Nothing to upload", GitHub already has this version.
 Cloudflare redeploys by itself in about a minute. Open the app with signal and tap "Reload now" on the new-version bar,
 or open SETUP and tap "Update to the newest version". Your entries are kept. The version shows at the top right.
@@ -23,7 +25,10 @@ It works as before, but anyone with the link can open it. Do not share that addr
 WHAT IS IN THE FOLDERS
 - index.html, sw.js, manifest.webmanifest, icon-*.png: the app.
 - functions/: the licence gate that Cloudflare runs in front of the app (_middleware.js, _lib.js, _admin_page.js).
+- src/ and tools/: the app's source files and the build script. index.html is BUILT from them:  node tools/build.js
+  (never edit index.html by hand; edit src/, then build). tests/core.js and tests/culvert.js are the two engines the build uses.
 - tests/: the automated tests (needs Node.js):
+    node tests/t_build.js      checks index.html is exactly what src/ builds
     node tests/t_culvert.js    the culvert engine, and a check that index.html contains exactly tests/culvert.js
     node tests/t_licence.js    the licence gate: activation, sharing, switching off, the admin page
   Each ends with "<number> checks, failures 0". Run them from the folder that holds index.html, or from inside tests.

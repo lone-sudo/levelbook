@@ -43,6 +43,7 @@ PART B: TEST THAT IT REALLY IS PRIVATE (do this before sharing)
 2. On that device open the plain address. It must say "Level Book is private".
 3. On the admin page, look at section 3. Both attempts must be listed, with the country and device type.
 4. Tap "Switch off" for yourself, open the app on your phone with internet, and it must lock and offer "Download my backup". Tap "Switch back on" and open it again.
+5. Offline test (needs v13 or later). With signal, open the installed app once, then close it. Switch the phone to aeroplane mode and open the app icon again. It must open and show your entries. Also try tapping SETUP, then "Update to the newest version" in aeroplane mode: it must say there is no signal and change nothing.
 If any of these do not behave like this, stop and tell me before you share it with anyone.
 
 PART C: CLOSE THE OLD PUBLIC COPY (only after Part B works)

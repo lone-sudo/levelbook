@@ -118,6 +118,17 @@ body[data-m=cv] .m-lv,body[data-m=cv] .m-dp,body[data-m=cv] nav [data-t=setup],b
   <div class="grid"><div><label>Date</label><input id="date" type="date"></div><div><label>Leveller</label><input id="leveller"></div></div>
   <div class="grid"><div><label>Instrument</label><input id="instrument" placeholder="make / serial"></div><div><label>Weather</label><input id="weather"></div></div>
   <label class="chk"><input id="keepOn" type="checkbox" checked> Keep the screen on while entering</label></details>
+ <details id="tools"><summary>Field tools: design check and instrument check</summary>
+  <h2 style="margin-top:12px">Design and set-out check</h2>
+  <div class="grid"><div><label>Chainage</label><input id="tkCh" placeholder="2+645"></div><div><label>HI (mm)</label><input id="tkHi" type="number" inputmode="decimal"></div></div>
+  <div class="hint">The design level at any chainage, and the staff reading that sets that level.</div>
+  <div style="overflow-x:auto"><table id="tkT" class="mini"></table></div>
+  <h2>Instrument check (two-peg test)</h2>
+  <div class="hint">Pegs A and B about 60 m apart. Set-up 1: instrument half-way between them. Set-up 2: instrument in line, 2 to 3 m beyond B. Staff readings in mm.</div>
+  <div class="grid"><div><label>Distance A to B (m)</label><input id="tpD" type="number" inputmode="decimal"></div><div><label>Tolerance (mm per 100 m), optional</label><input id="tpTol" type="number" inputmode="decimal" placeholder="your specification"></div></div>
+  <div class="grid"><div><label>Set-up 1: staff on A</label><input id="tp1a" type="number" inputmode="decimal"></div><div><label>Set-up 1: staff on B</label><input id="tp1b" type="number" inputmode="decimal"></div></div>
+  <div class="grid"><div><label>Set-up 2: staff on A</label><input id="tp2a" type="number" inputmode="decimal"></div><div><label>Set-up 2: staff on B</label><input id="tp2b" type="number" inputmode="decimal"></div></div>
+  <div id="tpOut" style="margin-top:8px"></div></details>
  <button class="btn" id="toEntry">Start</button>
  <div id="updBox" class="hint" style="margin-top:18px">App version <b id="ver2"></b>. <button class="link" id="updApp">Update to the newest version</button><br>Needs signal. Your entries are kept.</div>
 </section>
@@ -139,9 +150,9 @@ body[data-m=cv] .m-lv,body[data-m=cv] .m-dp,body[data-m=cv] nav [data-t=setup],b
  </div>
  <div id="msg"></div>
  <div class="seg"><button data-ev="tbm">TBM</button><button data-ev="cp">CP</button><button data-ev="fs">FS check</button><button data-ev="rs">Restart</button></div>
- <div id="ev-tbm" class="ev"><label style="margin-top:0">Benchmark name</label><input id="tbmName" placeholder="IKR02"><div class="grid"><div><label>BS (mm)</label><input id="tbmBs" type="number" inputmode="numeric"></div><div><label>TBM RL (mm or m)</label><input id="tbmRl" type="number" inputmode="numeric"></div></div><button class="btn" id="okTbm">Add TBM</button></div>
+ <div id="ev-tbm" class="ev"><label style="margin-top:0">Benchmark name</label><input id="tbmName" placeholder="IKR02"><div class="grid"><div><label>BS (mm)</label><input id="tbmBs" type="number" inputmode="numeric"></div><div><label>TBM RL (mm or m) <span class="u" id="tbmEcho"></span></label><input id="tbmRl" type="number" inputmode="numeric"></div></div><button class="btn" id="okTbm">Add TBM</button></div>
  <div id="ev-cp" class="ev"><div class="grid"><div><label style="margin-top:0">FS (mm)</label><input id="cpFs" type="number" inputmode="numeric"></div><div><label style="margin-top:0">New BS (mm)</label><input id="cpBs" type="number" inputmode="numeric"></div></div><button class="btn" id="okCp">Add change point</button></div>
- <div id="ev-fs" class="ev"><div class="grid"><div><label style="margin-top:0">FS (mm)</label><input id="fsFs" type="number" inputmode="numeric"></div><div><label style="margin-top:0">TBM RL (mm or m)</label><input id="fsRl" type="number" inputmode="numeric"></div></div><div class="hint">Leave the RL empty if it is on the BS row that follows.</div><button class="btn" id="okFs">Add check</button></div>
+ <div id="ev-fs" class="ev"><div class="grid"><div><label style="margin-top:0">FS (mm)</label><input id="fsFs" type="number" inputmode="numeric"></div><div><label style="margin-top:0">TBM RL (mm or m) <span class="u" id="fsEcho"></span></label><input id="fsRl" type="number" inputmode="numeric"></div></div><div class="hint">Leave the RL empty if it is on the BS row that follows.</div><button class="btn" id="okFs">Add check</button></div>
  <div id="ev-rs" class="ev"><label style="margin-top:0">Restart at chainage</label><input id="rsCh" placeholder="3+740"><button class="btn" id="okRs">Set</button></div>
  <button class="btn danger" id="undo">Undo last entry</button>
 </section>
@@ -218,11 +229,12 @@ body[data-m=cv] .m-lv,body[data-m=cv] .m-dp,body[data-m=cv] nav [data-t=setup],b
  <div class="hint">Keeps the design and all settings. Clears the readings of the job you are in (<span class="m-lv">Cut / Fill</span><span class="m-dp">Dippings</span><span class="m-cv">Culverts: the levels, pegs and method inputs of the current culvert</span>). Download the Excel first. You can undo it once.</div>
  <button class="btn ghost" id="newSec">Start new section</button>
  <button class="link" id="undoSec" style="display:none;margin-top:6px">Undo the last "start new section"</button>
- <h2>Backup (both jobs)</h2>
- <div class="hint">Download a backup at every break. It holds Cut / Fill and Dippings together.</div>
+ <h2>Backup (all three jobs)</h2>
+ <div class="hint">Download a backup at every break. It holds Cut / Fill, Dippings and Culverts together, with the saved designs.</div>
  <button class="btn ghost" id="dlJson" style="margin-top:0">Download backup</button>
  <label>Restore a backup</label><input id="upJson" type="file" accept=".json">
- <button class="btn danger" id="reset">Clear everything</button>
+ <button class="btn danger" id="reset">Clear this job</button>
+ <button class="link" id="undoPrev" style="display:none;margin-top:6px"></button>
 </section>
 
 <div id="edit" class="edit"><b id="edTitle">Edit row</b>
@@ -795,14 +807,18 @@ function save() { try { localStorage.setItem(KEYS.lv, JSON.stringify(ST.lv)); lo
 function load() { try { ['lv', 'dp', 'cv'].forEach(function (k) { var t = localStorage.getItem(KEYS[k]); if (t) { var o = JSON.parse(t); if (o && o.setup) ST[k] = k === 'cv' ? normCv(o) : norm(o); } }); var m = localStorage.getItem(KEYM); if (m === 'dp' || m === 'cv') M = m; } catch (e) {} S = ST[M]; }
 function recalc() { R = calc(S.rows, S.setup, S.stations); }
 function theme(t) { ST.lv.theme = ST.dp.theme = t; document.documentElement.setAttribute('data-theme', t); $('theme').textContent = t === 'dark' ? 'Light' : 'Dark'; save(); }
-function show(t) { ['setup', 'entry', 'dip', 'cvc', 'cvs', 'log', 'res', 'exp'].forEach(function (k) { $('s-' + k).className = k === t ? 'on' : ''; });
+function show(t) { try { localStorage.setItem('levelbook_tab', t + '|' + M); } catch (e) {} ['setup', 'entry', 'dip', 'cvc', 'cvs', 'log', 'res', 'exp'].forEach(function (k) { $('s-' + k).className = k === t ? 'on' : ''; });
   document.querySelectorAll('nav button').forEach(function (b) { b.className = b.getAttribute('data-t') === t ? 'on' : ''; });
   if (t === 'entry') renderEntry(); if (t === 'dip') renderDip(); if (t === 'cvc') renderCvc(); if (t === 'cvs') renderCvs(); if (t === 'log') renderLog(); if (t === 'res') renderRes(); if (t === 'exp') renderExp(); try { window.scrollTo(0, 0); } catch (e) {} }
 function title() { var s = S.setup; $('ttl').innerHTML = (s.title || 'Level book') + (s.layer ? ' <span>' + s.layer + '</span>' : ''); }
 function readSetup() { var s = S.setup; s.title = $('title').value; s.layer = $('layer').value; s.start = $('start').value;
   ['offsetMm', 'interval', 'tbmTol', 'jumpTol', 'width', 'length', 'bulking'].forEach(function (k) { var v = toNum($(k).value); if (v !== null) s[k] = v; }); s.truck = toNum($('truck').value); s.tolK = toNum($('tolK').value);
   ['date', 'leveller', 'instrument', 'weather'].forEach(function (k) { s[k] = $(k).value; }); s.keepOn = $('keepOn').checked; title(); save(); }
+var MM_NOTE = 'Typed in metres: read as millimetres (1.249 = 1249 mm).';
+function smm(raw) { var v = toNum(raw); if (v === null) return null; if (!metresLike(raw)) return v; var n = Number(String(raw).trim().replace(',', '.')); return Math.round(n * 1000 * 1e6) / 1e6; }   // staff readings: one unit, millimetres
+function metresLike(raw) { var s = String(raw === null || raw === undefined ? '' : raw).trim(); if (!/[.,]/.test(s)) return false; var n = Number(s.replace(',', '.')); return isFinite(n) && Math.abs(n) < 15; }
 var LIBK = 'levelbook_designs_v1', LIB = [], LIBNAME = '';
+function resetDipRange() { ['dFrom', 'dTo'].forEach(function (id) { if ($(id)) $(id).value = ''; }); }   // a new design has a new range
 function libLoad() { try { var t = localStorage.getItem(LIBK); if (t) LIB = JSON.parse(t) || []; } catch (e) { LIB = []; } }
 function libSave() { try { localStorage.setItem(LIBK, JSON.stringify(LIB)); } catch (e) { alert('There is no more room on this phone to save designs. Delete an old saved design.'); } }
 function libAuto() { var t = S.designText, st = S.stations; if (!t || !st || !st.length) return; var ex = LIB.filter(function (x) { return x.text === t; })[0];
@@ -811,11 +827,33 @@ function libAuto() { var t = S.designText, st = S.stations; if (!t || !st || !st
 function libFill() { var el = $('libSel'); if (!el) return; el.innerHTML = '<option value="">' + (LIB.length ? 'Choose a saved design...' : 'None saved yet') + '</option>' + LIB.map(function (x) { return '<option value="' + x.id + '">' + x.name.replace(/</g, '&lt;') + ' (' + x.n + ' stations)</option>'; }).join('');
   var cur = LIB.filter(function (x) { return x.text === S.designText; })[0]; if (cur) el.value = cur.id; }
 function libUse(id) { var x = LIB.filter(function (y) { return y.id === id; })[0]; if (!x) return; $('designText').value = x.text; applyDesign(); if (M === 'cv') renderCvc(); else if ($('designInfo')) fillSetup(); }
-function fillSetup() { libFill(); var s = S.setup; $('title').value = s.title; $('layer').value = s.layer; $('start').value = s.start;
+/* ---- field tools (Setup): design and set-out check, two-peg instrument test ---- */
+function toolDesign() {
+  var el = $('tkT'); if (!el) return; var m = parseStation($('tkCh').value), h = curHi(), typed = rlMm($('tkHi').value), hi = typed !== null ? typed : h.hi, off = S.setup.offsetMm || 0;
+  $('tkHi').placeholder = h.hi === null ? 'type the HI' : 'now ' + Math.round(h.hi) + ' (level book)';
+  if (m === null) { el.innerHTML = '<tr><td class="hint">Type a chainage like 2+645.</td></tr>'; return; }
+  if (!S.stations || !S.stations.length) { el.innerHTML = '<tr><td class="hint bad">Load the design first.</td></tr>'; return; }
+  var t = '<tr><th>Point</th><th>Design RL (m)</th><th>Staff (mm)</th></tr>', ip = false;
+  for (var p = 1; p <= 5; p++) { var d = designAt(S.stations, m, p, off);
+    if (d.level === null) { t += '<tr><td>' + OFFS[p - 1] + '</td><td colspan="2" class="bad">NO DESIGN</td></tr>'; continue; } if (d.kind === 'interpolated') ip = true;
+    t += '<tr><td>' + OFFS[p - 1] + '</td><td>' + d.level.toFixed(3) + '</td><td>' + (hi === null ? '-' : (Math.round((hi - d.level * 1000) * 10) / 10).toFixed(1)) + '</td></tr>'; }
+  el.innerHTML = t + '<tr><td colspan="3" class="hint">' + fmtCh(m) + (ip ? ', interpolated between stations' : ', a design station') + '. Design includes the layer (+' + off + ' mm on the BSG design). Staff = HI minus design' + (hi === null ? '; type an HI or add the TBM to see staff readings' : ' (HI ' + Math.round(hi) + ' mm)') + '.</td></tr>';
+}
+function toolTwoPeg() {
+  var el = $('tpOut'); if (!el) return; var g = function (id) { return id === 'tpD' || id === 'tpTol' ? toNum($(id).value) : smm($(id).value); };
+  var D = g('tpD'), a1 = g('tp1a'), b1 = g('tp1b'), a2 = g('tp2a'), b2 = g('tp2b'), tol = g('tpTol');
+  if (D === null || D <= 0 || a1 === null || b1 === null || a2 === null || b2 === null) { el.innerHTML = '<div class="hint">Fill in the distance and the four readings.</div>'; return; }
+  var e = (a2 - b2) - (a1 - b1), c = e / D, p100 = c * 100, abs = Math.abs(p100), f = function (x) { return (x > 0 ? '+' : '') + (Math.round(x * 100) / 100).toFixed(2); };
+  var verdict = tol === null || tol <= 0 ? '' : (abs <= tol ? '<div class="note" style="border-color:var(--good)"><b>WITHIN</b> your tolerance of ' + tol + ' mm per 100 m.</div>' : '<div class="note" style="border-color:var(--bad)"><b class="bad">OUTSIDE</b> your tolerance of ' + tol + ' mm per 100 m. Have the instrument checked. Until then keep every back sight and fore sight the same length.</div>');
+  el.innerHTML = '<div class="kv"><span>True difference A minus B (set-up 1)</span><b>' + (Math.round((a1 - b1) * 100) / 100) + ' mm</b></div><div class="kv"><span>Apparent difference (set-up 2)</span><b>' + (Math.round((a2 - b2) * 100) / 100) + ' mm</b></div>'
+    + '<div class="kv"><span>Error over ' + D + ' m</span><b>' + f(e) + ' mm</b></div><div class="kv"><span>Per 100 m of sight</span><b>' + f(p100) + ' mm</b></div><div class="kv"><span>At a 30 m sight</span><b>' + f(c * 30) + ' mm</b></div>'
+    + '<div class="hint">' + (Math.abs(e) < 1e-9 ? 'No collimation error.' : (e > 0 ? 'Readings are too big on a long sight: the line of sight points slightly downward.' : 'Readings are too small on a long sight: the line of sight points slightly upward.')) + ' Equal back sight and fore sight lengths cancel this error; it does not cancel when they differ.</div>' + verdict;
+}
+function fillSetup() { libFill(); try { toolDesign(); toolTwoPeg(); } catch (e) {} var s = S.setup; $('title').value = s.title; $('layer').value = s.layer; $('start').value = s.start;
   $('tolK').value = s.tolK === null || s.tolK === undefined ? '' : s.tolK; ['date', 'leveller', 'instrument', 'weather'].forEach(function (k) { $(k).value = s[k] || ''; }); if (!s.date) $('date').value = localDate(); $('keepOn').checked = s.keepOn !== false;
   ['offsetMm', 'interval', 'tbmTol', 'jumpTol', 'width', 'length', 'bulking'].forEach(function (k) { $(k).value = s[k]; }); $('truck').value = s.truck === null ? '' : s.truck; $('designText').value = S.designText;
   $('designInfo').textContent = S.stations.length ? S.stations.length + ' stations, ' + fmtCh(S.stations[0].m) + ' to ' + fmtCh(S.stations[S.stations.length - 1].m) : ''; title(); }
-function applyDesign() { try { var d = parseDesign($('designText').value); S.designText = $('designText').value; S.stations = d.stations; save(); libAuto();
+function applyDesign() { try { var d = parseDesign($('designText').value); S.designText = $('designText').value; S.stations = d.stations; save(); libAuto(); resetDipRange();
     $('designInfo').innerHTML = d.stations.length + ' stations, ' + fmtCh(d.stations[0].m) + ' to ' + fmtCh(d.stations[d.stations.length - 1].m) + (d.warnings.length ? '<div class="bad">' + d.warnings.join('<br>') + '</div>' : ''); }
   catch (e) { $('designInfo').innerHTML = '<div class="bad">' + e.message + '</div>'; } }
 
@@ -880,9 +918,9 @@ async function loadDesignFile(f) {
     var tried = [], hit = null;
     await readXlsx(buf, function (sh) { try { var d = parseDesignRows(sh.rows.map(function (r) { return r.map(function (c) { return String(c).trim(); }); })); hit = { sheet: sh, d: d }; return true; } catch (e) { tried.push(sh.name); return false; } });
     if (!hit) throw new Error('No design table found. Sheets looked at: ' + tried.join(', ') + '. The table needs a Station/Chainage column and a CL column, plus slopes or levels at 3 m left and right.');
-    S.designText = 'Station\tSlope L\tCL\tSlope R\n' + hit.d.stations.map(function (d) { return d.m + '\t' + d.sl + '\t' + d.cl + '\t' + d.sr; }).join('\n'); $('designText').value = S.designText; S.stations = hit.d.stations; save();
+    S.designText = 'Station\tSlope L\tCL\tSlope R\n' + hit.d.stations.map(function (d) { return d.m + '\t' + d.sl + '\t' + d.cl + '\t' + d.sr; }).join('\n'); $('designText').value = S.designText; S.stations = hit.d.stations; save(); libAuto(); resetDipRange();
     info.innerHTML = 'Sheet ' + hit.sheet.name + ': ' + hit.d.stations.length + ' stations, ' + fmtCh(hit.d.stations[0].m) + ' to ' + fmtCh(hit.d.stations[hit.d.stations.length - 1].m) + (hit.d.warnings.length ? '<div class="bad">' + hit.d.warnings.join('<br>') + '</div>' : '');
-  } catch (e) { info.innerHTML = '<div class="bad">' + e.message + '</div>'; }
+  } catch (e) { LIBNAME = ''; info.innerHTML = '<div class="bad">' + e.message + '</div>'; }
 }
 function cls(mm) { if (mm === null || mm === undefined) return ''; var s = S.setup;
   if (mm < 0) { var a = -mm; return a > s.cutHigh ? 't-h' : a > s.cutMedium ? 't-m' : a > s.cutLow ? 't-l' : 't-g'; }
@@ -890,7 +928,8 @@ function cls(mm) { if (mm === null || mm === undefined) return ''; var s = S.set
 function sg(v) { return v === null || v === undefined ? '' : (v > 0 ? '+' + v : String(v)); }
 function nextInfo(extra) { var rows = S.rows.concat(extra || [{ is: 0, remarks: '', bs: null, fs: null, tbm: null, restart: S.pendingRestart || null }]);
   var t = calc(rows, S.setup, S.stations), o = t.rows[S.rows.length]; return { m: o.m, pos: o.pos, tail: t }; }
-function say(kind, html) { var m = $('msg'); m.className = kind; m.innerHTML = html; if (kind === 'bad' && navigator.vibrate) { try { navigator.vibrate(150); } catch (e) {} } }
+var PENDCONV = false;
+function say(kind, html) { var m = $('msg'); m.className = kind; m.innerHTML = html + (PENDCONV && kind !== 'bad' ? '<div class="hint">' + MM_NOTE + '</div>' : ''); PENDCONV = false; if (kind === 'bad' && navigator.vibrate) { try { navigator.vibrate(150); } catch (e) {} } }
 
 /* ---- entry: one chainage at a time (several inputs, one press) ---- */
 function renderEntry() {
@@ -909,22 +948,23 @@ function renderEntry() {
   });
 }
 function formValues() { var vals = [], gap = false, inputs = $('pts').querySelectorAll('input');
-  inputs.forEach(function (inp) { var v = toNum(inp.value); if (v === null) { gap = true; return; } if (gap) vals.bad = true; vals.push(Math.round(v)); }); return vals; }
+  inputs.forEach(function (inp) { var v = toNum(inp.value); if (v === null) { gap = true; return; } if (gap) vals.bad = true; var cv = metresLike(inp.value); if (cv) { vals.conv = true; v = Number(String(inp.value).trim().replace(',', '.')); } vals.push(Math.round(cv ? v * 1000 : v)); }); return vals; }
 function preview() { var vals = formValues(); $('pts').querySelectorAll('.pv').forEach(function (e) { e.textContent = ''; e.className = 'pv'; }); if (!vals.length || vals.bad) return;
   var rows = S.rows.concat(vals.map(function (v, i) { return { is: v, remarks: '', bs: null, fs: null, tbm: null, restart: (i === 0 && S.pendingRestart) ? S.pendingRestart : null }; })), t = calc(rows, S.setup, S.stations);
   vals.forEach(function (v, i) { var o = t.rows[S.rows.length + i], e = document.querySelector('[data-pv="' + o.pos + '"]'); if (e && o.diffMm !== null && o.diffMm !== undefined) { e.textContent = sg(o.diffMm); e.className = 'pv ' + cls(o.diffMm); } }); }
-function addForm() { var vals = formValues(); if (vals.bad) { say('bad', 'Fill the points in order: a point is empty before a filled one.'); return; } if (!vals.length) { say('bad', 'Type at least one reading.'); return; } addReadings(vals); }
+function convNote() { var m = $('msg'); if (m) m.innerHTML += '<div class="hint">' + MM_NOTE + '</div>'; }
+function addForm() { var vals = formValues(); if (vals.bad) { say('bad', 'Fill the points in order: a point is empty before a filled one.'); return; } if (!vals.length) { say('bad', 'Type at least one reading.'); return; } addReadings(vals); if (vals.conv) convNote(); }
 
 /* ---- batch: many readings, one press ---- */
 function batchValues() { var toks = $('batchIn').value.split(/[\s,;]+/).filter(Boolean), vals = [], badTok = [];
-  toks.forEach(function (t) { var v = toNum(t); if (v === null) badTok.push(t); else vals.push(Math.round(v)); }); vals.badTok = badTok; return vals; }
+  toks.forEach(function (t) { var v = toNum(t); if (v === null) badTok.push(t); else { var cv = metresLike(t); if (cv) vals.conv = true; vals.push(Math.round(cv ? v * 1000 : v)); } }); vals.badTok = badTok; return vals; }
 function batchPreview() { var vals = batchValues(), el = $('batchInfo');
   if (!vals.length) { el.textContent = '0 readings'; return; }
   if (!S.rows.length || !S.setup.start) { el.textContent = 'Add the TBM and set the start chainage first.'; return; }
   var ni = nextInfo(), rows = S.rows.concat(vals.map(function (v, i) { return { is: v, remarks: '', bs: null, fs: null, tbm: null, restart: (i === 0 && S.pendingRestart) ? S.pendingRestart : null }; })), t = calc(rows, S.setup, S.stations);
   var a = t.rows[S.rows.length], b = t.rows[t.rows.length - 1];
   el.innerHTML = vals.length + ' readings: ' + fmtCh(a.m) + ' ' + OFFS[a.pos - 1] + ' to ' + fmtCh(b.m) + ' ' + OFFS[b.pos - 1] + (b.pos < 5 ? ' <span class="bad">(ends part-way through a chainage)</span>' : '') + (vals.badTok.length ? '<br><span class="bad">Not numbers: ' + vals.badTok.slice(0, 5).join(' ') + '</span>' : ''); }
-function addBatch() { var vals = batchValues(); if (vals.badTok.length) { say('bad', 'Remove the entries that are not numbers: ' + vals.badTok.slice(0, 5).join(' ')); return; } if (!vals.length) { say('bad', 'Type the readings first.'); return; } addReadings(vals); $('batchIn').value = ''; batchPreview(); }
+function addBatch() { var vals = batchValues(); if (vals.badTok.length) { say('bad', 'Remove the entries that are not numbers: ' + vals.badTok.slice(0, 5).join(' ')); return; } if (!vals.length) { say('bad', 'Type the readings first.'); return; } addReadings(vals); if (vals.conv) convNote(); $('batchIn').value = ''; batchPreview(); }
 
 /* ---- add readings (both modes) ---- */
 function addReadings(vals) {
@@ -948,18 +988,18 @@ function setMode(m) { MODE = m; $('mForm').className = m === 'form' ? 'on' : '';
 
 /* ---- events ---- */
 function openEv(k) { ['tbm', 'cp', 'fs', 'rs'].forEach(function (x) { $('ev-' + x).className = 'ev' + (x === k ? ' on' : ''); }); }
-function evTbm() { var bs = toNum($('tbmBs').value), rl = rlMm($('tbmRl').value); if (bs === null || rl === null) { say('bad', 'Type the BS and the TBM RL.'); return; }
+function evTbm() { var bs = smm($('tbmBs').value), rl = rlMm($('tbmRl').value); PENDCONV = metresLike($('tbmBs').value); if (bs === null || rl === null) { say('bad', 'Type the BS and the TBM RL.'); return; }
   S.rows.push({ remarks: ('TBM ' + $('tbmName').value).trim(), bs: bs, is: null, fs: null, tbm: rl, restart: null }); ['tbmBs', 'tbmRl', 'tbmName'].forEach(function (i) { $(i).value = ''; }); done('TBM added.'); }
-function evCp() { var fs = toNum($('cpFs').value), bs = toNum($('cpBs').value); if (fs === null || bs === null) { say('bad', 'Type the FS and the new BS.'); return; }
+function evCp() { var fs = smm($('cpFs').value), bs = smm($('cpBs').value); PENDCONV = metresLike($('cpFs').value) || metresLike($('cpBs').value); if (fs === null || bs === null) { say('bad', 'Type the FS and the new BS.'); return; }
   S.rows.push({ remarks: 'CP', bs: bs, is: null, fs: fs, tbm: null, restart: null }); $('cpFs').value = ''; $('cpBs').value = ''; done('Change point added.'); }
-function evFs() { var fs = toNum($('fsFs').value), rl = rlMm($('fsRl').value); if (fs === null) { say('bad', 'Type the FS.'); return; }
+function evFs() { var fs = smm($('fsFs').value), rl = rlMm($('fsRl').value); PENDCONV = metresLike($('fsFs').value); if (fs === null) { say('bad', 'Type the FS.'); return; }
   S.rows.push({ remarks: 'FS check', bs: null, is: null, fs: fs, tbm: rl, restart: null }); $('fsFs').value = ''; $('fsRl').value = ''; save(); recalc(); openEv('');
   var l = R.rows[R.rows.length - 1];
   if (l.miss !== null) say(Math.abs(l.miss) <= S.setup.tbmTol ? 'ok' : 'bad', '<b>TBM check ' + sg(l.miss) + ' mm</b><br>RL at FS ' + l.rlFs + ' against TBM ' + l.tbmChecked + ' (tolerance \u00b1' + S.setup.tbmTol + ')');
   else say('info', 'Check added. RL at FS ' + l.rlFs + '. Add the TBM level on the BS row that follows to see the misclosure.'); renderEntry(); }
 function evRs() { var t = $('rsCh').value.trim(); if (parseStation(t) === null) { say('bad', 'Type a chainage like 3+740.'); return; } S.pendingRestart = t; $('rsCh').value = ''; done('The next reading is at ' + t + '.'); }
 function done(m) { save(); recalc(); openEv(''); say('info', m); renderEntry(); }
-function undo() { if (!S.rows.length) return; var r = S.rows.pop(); if (r.restart) S.pendingRestart = r.restart; save(); renderEntry(); say('info', 'Last entry removed.'); }
+function undo() { if (!S.rows.length) return; var r = S.rows.pop(); if (r.restart) S.pendingRestart = r.restart; fixPegs(); save(); renderEntry(); say('info', 'Last entry removed.'); }
 
 /* ---- other screens ---- */
 function localDate() { var d = new Date(); return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
@@ -971,9 +1011,12 @@ function renderLog() { recalc(); var h = '<tr><th>#</th><th>Point</th><th>Entry<
 var EDIT = -1;
 function openEdit(i) { var r = S.rows[i]; EDIT = i; $('edTitle').textContent = 'Row ' + (i + 1); $('edRem').value = r.remarks || '';
   ['Bs', 'Is', 'Fs', 'Tbm'].forEach(function (k) { var key = { Bs: 'bs', Is: 'is', Fs: 'fs', Tbm: 'tbm' }[k]; $('ed' + k).value = r[key] === null || r[key] === undefined ? '' : r[key]; }); $('edit').className = 'edit on'; }
-function saveEdit() { var r = S.rows[EDIT]; if (!r) return; r.remarks = $('edRem').value; r.bs = toNum($('edBs').value); r.is = toNum($('edIs').value); r.fs = toNum($('edFs').value); r.tbm = toNum($('edTbm').value);
+function saveEdit() { var r = S.rows[EDIT]; if (!r) return; r.remarks = $('edRem').value; r.bs = smm($('edBs').value); r.is = smm($('edIs').value); r.fs = smm($('edFs').value); r.tbm = rlMm($('edTbm').value);
   $('edit').className = 'edit'; save(); renderLog(); }
-function delEdit() { if (EDIT < 0) return; if (confirm('Delete row ' + (EDIT + 1) + '? Later chainages will renumber.')) { S.rows.splice(EDIT, 1); EDIT = -1; $('edit').className = 'edit'; save(); renderLog(); } }
+function fixPegs() {   // Dippings: every peg belongs to the level-book row that was last when it was typed. Keep that true after a row is deleted or undone.
+  if (M !== 'dp' || !S.pg || !S.pg.length) return; recalc();
+  S.pg.forEach(function (g) { if (g.n > S.rows.length) g.n = S.rows.length; var q = R.rows[g.n - 1]; if (q && q.loop) g.loop = q.loop; }); }
+function delEdit() { if (EDIT < 0) return; if (confirm('Delete row ' + (EDIT + 1) + '? Later chainages will renumber.')) { var k = EDIT; S.rows.splice(k, 1); (S.pg || []).forEach(function (g) { if (g.n > k) g.n--; }); fixPegs(); EDIT = -1; $('edit').className = 'edit'; save(); renderLog(); } }
 
 function basisChains() { return S.basis === 'closure' ? R.chainagesCl : R.chainages; }
 function renderRes() { recalc(); var s = S.setup, c = {}, f = {}, ch = basisChains();
@@ -1056,13 +1099,21 @@ function buildExcel() {
 function dl(name, data, type) { var a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([data], { type: type })); a.download = name; document.body.appendChild(a); a.click(); setTimeout(function () { document.body.removeChild(a); }, 500); }
 function stamp() { return (M === 'dp' ? 'dippings_' : M === 'cv' ? 'culvert_' : '') + (S.setup.layer || 'levels').replace(/\W+/g, '_') + '_' + localDate(); }
 function marked() { S.exported = S.rows.length + (S.pg || []).length; save(); renderExp(); }
-function renderExp() { if ($('undoSec')) $('undoSec').style.display = S.undo ? '' : 'none'; var n = S.rows.length + (S.pg || []).length - (S.exported || 0); if ($('unsavedD')) $('unsavedD').textContent = n > 0 ? n + ' entr' + (n === 1 ? 'y' : 'ies') + ' added since the last download.' : ((S.rows.length + (S.pg || []).length) ? 'Everything is downloaded.' : ''); $('unsaved').textContent = n > 0 ? n + ' entr' + (n === 1 ? 'y' : 'ies') + ' added since the last download.' : (S.rows.length ? 'Everything is downloaded.' : ''); }
+var PREVK = 'levelbook_prev';
+function snapshotPrev(why) { try { localStorage.setItem(PREVK, JSON.stringify({ t: Date.now(), why: why, lv: ST.lv, dp: ST.dp, cv: ST.cv, lib: LIB })); return true; } catch (e) { return false; } }
+function prevInfo() { try { var o = JSON.parse(localStorage.getItem(PREVK) || 'null'); return o && o.lv ? o : null; } catch (e) { return null; } }
+function undoPrev() { var o = prevInfo(); if (!o) return; if (!confirm('Bring back what was on the phone before the ' + o.why + '? What is here now is replaced (and kept, so you can switch back).')) return;
+  var now = { t: Date.now(), why: 'undo', lv: ST.lv, dp: ST.dp, cv: ST.cv, lib: LIB };
+  ST.lv = norm(o.lv); ST.dp = norm(o.dp); if (o.cv) ST.cv = normCv(o.cv); LIB = Array.isArray(o.lib) ? o.lib : LIB; libSave();
+  try { localStorage.setItem(PREVK, JSON.stringify(now)); } catch (e) {}
+  S = ST[M]; save(); fillSetup(); theme(S.theme || 'light'); recalc(); layerSeg(); renderExp(); alert('Done. The earlier data is back.'); }
+function renderExp() { var pv = prevInfo(), ub = $('undoPrev'); if (ub) { ub.style.display = pv ? '' : 'none'; if (pv) ub.textContent = 'Undo the last ' + pv.why + ' (' + new Date(pv.t).toLocaleString() + ')'; } if ($('undoSec')) $('undoSec').style.display = S.undo ? '' : 'none'; var n = S.rows.length + (S.pg || []).length - (S.exported || 0); if ($('unsavedD')) $('unsavedD').textContent = n > 0 ? n + ' entr' + (n === 1 ? 'y' : 'ies') + ' added since the last download.' : ((S.rows.length + (S.pg || []).length) ? 'Everything is downloaded.' : ''); $('unsaved').textContent = n > 0 ? n + ' entr' + (n === 1 ? 'y' : 'ies') + ' added since the last download.' : (S.rows.length ? 'Everything is downloaded.' : ''); }
 function shareXlsx() { readSetup(); var data = buildExcel(), name = stamp() + '_level_book.xlsx', type = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', file;
   try { file = new File([data], name, { type: type }); } catch (e) { dl(name, data, type); marked(); return; }
   if (navigator.canShare && navigator.canShare({ files: [file] })) navigator.share({ files: [file], title: name }).then(marked).catch(function () {}); else { dl(name, data, type); marked(); } }
 
 /* ================= DIPPINGS: peg markings and design dipping targets ================= */
-var APP_VERSION = 'v12', DIPSRC = 'rd', DIPT = 'tape';
+var APP_VERSION = 'v13', DIPSRC = 'rd', DIPT = 'tape';
 function curHi() { recalc(); var h = null, lp = 0; R.rows.forEach(function (o) { if (o.hi !== null) h = o.hi; if (o.loop) lp = o.loop; }); return { hi: h, loop: lp }; }
 function dipLoops() {   // one summary per levelling run; distance for k*sqrt(km) comes from the pegs (a dippings job has no chainage readings)
   recalc(); var s = S.setup, L = {}, order = [];
@@ -1122,10 +1173,11 @@ function renderDip() {
     if (dev) { var f = dipFive(st, m, s.offsetMm); t += f ? '<tr><td>' + fmtCh(m) + '</td>' + f.c.map(function (v, k) { return '<td>' + v + '<br><span class="hint">' + r3d(f.t[k] / 10) + '</span></td>'; }).join('') + '</tr>' : '<tr><td>' + fmtCh(m) + '</td><td colspan="5" class="bad">NO DESIGN</td></tr>'; continue; }
     var d = dipAt(st, m, s.offsetMm);
     t += d ? '<tr><td>' + fmtCh(m) + (d.ip ? '*' : '') + '</td><td>' + d.tlc + '<br><span class="hint">' + r3d(d.tl / 10) + '</span></td><td>30</td><td>' + d.trc + '<br><span class="hint">' + r3d(d.tr / 10) + '</span></td></tr>' : '<tr><td>' + fmtCh(m) + '</td><td colspan="3" class="bad">NO DESIGN</td></tr>'; }
+  if (n >= 300 && a !== null && z !== null && m <= z) t += '<tr><td colspan="6" class="bad">Only the first 300 chainages are shown. Narrow From / To to see the rest.</td></tr>';
   $('dipTargets').innerHTML = n ? t : '<tr><td class="hint">Load the design in SETUP first.</td></tr>';
 }
 function dipPrev() {
-  var h = curHi(), ch = parseStation($('dChn').value), l = toNum($('dL').value), r = toNum($('dR').value), e = $('dipPv'), rl = function (v) { return DIPSRC === 'rd' ? h.hi - v : rlMm(v); };
+  var h = curHi(), ch = parseStation($('dChn').value), pk = DIPSRC === 'rd' ? smm : toNum, l = pk($('dL').value), r = pk($('dR').value), e = $('dipPv'), rl = function (v) { return DIPSRC === 'rd' ? h.hi - v : rlMm(v); };
   if (ch === null) { e.textContent = 'Type a chainage like 2+640.'; return; }
   var d = dipAt(S.stations, ch, S.setup.offsetMm); if (!d) { e.textContent = 'No design at ' + fmtCh(ch) + '. Check the design range in SETUP.'; return; }
   if (DIPSRC === 'rd' && h.hi === null) { e.textContent = 'Add the TBM first (LEVELS), so the instrument height is known.'; return; }
@@ -1133,7 +1185,7 @@ function dipPrev() {
   e.innerHTML = 'Reference RL ' + r3d(x.ref) + ' mm<br>LEFT <b>' + (x.ml === undefined ? '?' : markStr(x.ml)) + '</b> &nbsp; RIGHT <b>' + (x.mr === undefined ? '?' : markStr(x.mr)) + '</b>';
 }
 function addPeg() {
-  var h = curHi(), ch = parseStation($('dChn').value), l = toNum($('dL').value), r = toNum($('dR').value), m = $('dMsg');
+  var h = curHi(), ch = parseStation($('dChn').value), pk = DIPSRC === 'rd' ? smm : toNum, l = pk($('dL').value), r = pk($('dR').value), m = $('dMsg');
   if (ch === null || l === null || r === null) { m.innerHTML = '<span class="bad">Type the chainage and both pegs.</span>'; return; }
   if (DIPSRC === 'rd' && h.hi === null) { m.innerHTML = '<span class="bad">Add the TBM first in LEVELS.</span>'; return; }
   var rl = function (v) { return DIPSRC === 'rd' ? h.hi - v : rlMm(v); };
@@ -1153,10 +1205,12 @@ function dipExcel() {
   var a = parseStation($('dFrom') ? $('dFrom').value : ''), z = parseStation($('dTo') ? $('dTo').value : ''), st = S.stations; if (a === null && st.length) a = st[0].m; if (z === null && st.length) z = st[st.length - 1].m;
   var n = 0, iv = Math.abs(s.interval) || 20; if (a !== null && z !== null) for (var m = a; m <= z && n < 1000; m += iv, n++) { var c = cell(n % 2 ? BAND : null), d = dipAt(st, m, s.offsetMm);
     r2.push(d ? [c(fmtCh(m), { bold: true }), c(d.cl, { nf: '0.0' }), c(d.l3, { nf: '0.0' }), c(d.r3, { nf: '0.0' }), c(d.tl, { nf: '0.0' }), c(d.tlc, { nf: '0', bold: true }), c(30, { nf: '0', bold: true }), c(d.tr, { nf: '0.0' }), c(d.trc, { nf: '0', bold: true })] : [c(fmtCh(m), { bold: true }), c('NO DESIGN', { fill: 'FF9999' })]); }
+  if (n >= 1000) r2.push([{ v: 'Only the first 1000 chainages are listed. Narrow From / To for the rest.', color: 'C00000' }]);
   var sh2 = { name: 'DIPPING TARGETS', widths: [11, 16, 15, 15, 14, 13, 12, 14, 13], rows: r2, landscape: true };
   var r2b = [[{ v: 'DEVICE TARGETS: true dip from the laser line (reference RL) down to the design surface at each of the five positions.', bold: true }], [{ v: 'Target (mm) = reference RL - design level at that position (centre = 300). No tape shortcut. Design only; not a cut or fill instruction.', color: '404040' }], [], { cells: ['Chainage', 'Reference RL (mm)', '4.5L (mm)', '3L (mm)', 'CL (mm)', '3R (mm)', '4.5R (mm)', '4.5L (cm)', '3L (cm)', 'CL (cm)', '3R (cm)', '4.5R (cm)'].map(H), height: 44 }], n2 = 0;
   if (a !== null && z !== null) for (var m2 = a; m2 <= z && n2 < 1000; m2 += iv, n2++) { var c2 = cell(n2 % 2 ? BAND : null), f = dipFive(st, m2, s.offsetMm);
     r2b.push(f ? [c2(fmtCh(m2), { bold: true }), c2(f.ref, { nf: '0.0' })].concat(f.t.map(function (v) { return c2(v, { nf: '0.0' }); }), f.c.map(function (v) { return c2(v, { nf: '0', bold: true }); })) : [c2(fmtCh(m2), { bold: true }), c2('NO DESIGN', { fill: 'FF9999' })]); }
+  if (n2 >= 1000) r2b.push([{ v: 'Only the first 1000 chainages are listed. Narrow From / To for the rest.', color: 'C00000' }]);
   var sh2b = { name: 'DEVICE TARGETS', widths: [11, 16, 11, 11, 11, 11, 11, 11, 11, 11, 11, 11], rows: r2b, landscape: true };
   var r3 = [{ cells: ['Chainage / point', 'BS', 'IS', 'FS', 'CP', 'HI (mm)', 'RL (mm)', 'Remarks', 'Misclosure (mm)'].map(H), height: 34 }], BG = 'EDEDED';
   var pegRows = function (k) { S.pg.filter(function (g) { return g.n === k; }).forEach(function (g) { ['L', 'R'].forEach(function (sd) { var c = cell(null), rd = g.src === 'rd'; r3.push([c(fmtCh(g.m) + ' ' + (sd === 'L' ? 'LEFT PEG' : 'RIGHT PEG'), { bold: true }), c(null), c(rd ? (sd === 'L' ? g.Lin : g.Rin) : null, { nf: '0' }), c(null), c(null), c(null), c(sd === 'L' ? g.L : g.R, { nf: '0' }), c(rd ? '' : 'RL typed'), c(null)]); }); }); };
@@ -1203,12 +1257,18 @@ function undoSection() {
   ['dChn', 'dFrom', 'dTo'].forEach(function (id) { if ($(id)) $(id).value = ''; });
   save(); fillSetup(); recalc(); show('entry');
 }
-function updateApp() {   // clears the saved app files only; readings and settings stay in the browser
+function updateApp() {   // gets the newest copy FIRST. Only if that works are the saved app files replaced, so with no signal nothing is lost. Entries are never touched.
   if (!confirm('Reload the app with the newest version? Your entries are kept. You need signal for this.')) return;
-  var go = function () { location.reload(); }, p = [];
-  if ('serviceWorker' in navigator) p.push(navigator.serviceWorker.getRegistrations().then(function (rs) { return Promise.all(rs.map(function (r) { return r.unregister(); })); }));
-  if (window.caches) p.push(caches.keys().then(function (ks) { return Promise.all(ks.map(function (k) { return caches.delete(k); })); }));
-  Promise.all(p).then(go, go);
+  var box = $('updBox'), note = function (t, bad) { var e = $('updMsg'); if (!e) { e = document.createElement('div'); e.id = 'updMsg'; box.appendChild(e); } e.className = bad ? 'hint bad' : 'hint'; e.textContent = t; };
+  note('Checking for signal...');
+  var ctl = typeof AbortController === 'function' ? new AbortController() : null, tm = setTimeout(function () { if (ctl) ctl.abort(); }, 15000);
+  fetch(location.pathname, { cache: 'reload', credentials: 'same-origin', signal: ctl ? ctl.signal : undefined }).then(function (r) {
+    clearTimeout(tm); if (!r.ok) throw new Error('status ' + r.status);
+    return r.text().then(function (t) { if (t.indexOf('APP_VERSION') < 0) throw new Error('not the app'); });   // a hotel or mobile-data login page is not the app
+  }).then(function () {
+    var go = function () { location.reload(); };
+    if (window.caches) caches.keys().then(function (ks) { return Promise.all(ks.map(function (k) { return caches.delete(k); })); }).then(go, go); else go();
+  }).catch(function () { clearTimeout(tm); note('No signal, or the server did not answer. Nothing was changed and the app still opens offline. Try again where there is signal.', true); });
 }
 window.addEventListener('error', function (e) { var b = document.getElementById('errBar'); if (b) { b.style.display = 'block'; b.textContent = 'Problem: ' + (e.message || 'unknown') + ' (' + APP_VERSION + '). Please send me this message.'; } });
 window.addEventListener('unhandledrejection', function (e) { var b = document.getElementById('errBar'); if (b) { b.style.display = 'block'; b.textContent = 'Problem: ' + ((e.reason && e.reason.message) || 'unknown') + ' (' + APP_VERSION + '). Please send me this message.'; } });
@@ -1295,7 +1355,7 @@ function cvCulvertCard(bk, r) {
   h += cvFld('Culvert barrel length, inlet to outlet (m)', 'length', 'e.g. 6') + '<div class="hint">Barrel length is the pipe. It is not the distance between culverts.</div><div id="cvPegInfo" class="hint">' + cvPegInfoTxt(r) + '</div>';
   h += '<div id="cvGradInfo">' + cvGradInfoHtml(r) + '</div>' + cvFld('Actual culvert gradient (%). Type it to override.', 'cg', r.common.cg.source === 'design' ? 'road design ' + (Math.round(r.common.cg.used * 100) / 100) : 'type it', 'decimal');
   h += '<div class="cvg2">' + cvHiSel('Inlet read from', 'p1.hiSel', 'p1.hiMan', su) + cvHiSel('Outlet read from', 'p2.hiSel', 'p2.hiMan', su) + '</div>';
-  h += '<details class="cvd2"><summary>Target = design + ' + cvEsc(c.adj) + ' - ' + cvEsc(c.height) + ' mm (' + (c.ref === 'internal' ? 'internal invert' : 'bottom, bed included') + '). Tap to change.</summary><div class="cvg2">' + cvFld('Finished road adjustment (mm)', 'adj', '475', 'decimal', 'mm') + cvFld('Culvert height, top to bottom (mm)', 'height', '850', 'decimal', 'mm') + '</div>' + cvSeg('ref', [['bottom', 'Bottom, bed included'], ['internal', 'Internal invert']]) + (c.ref === 'internal' ? cvFld('Bed thickness (mm)', 'bed', '0', 'decimal', 'mm') : '') + '</details></details>';
+  h += '<details class="cvd2"' + (c.ref === 'internal' ? ' open' : '') + '><summary>Target = design + ' + cvEsc(c.adj) + ' - ' + cvEsc(c.height) + ' mm (' + (c.ref === 'internal' ? 'internal invert' : 'bottom, bed included') + '). Tap to change.</summary><div class="cvg2">' + cvFld('Finished road adjustment (mm)', 'adj', '475', 'decimal', 'mm') + cvFld('Culvert height, top to bottom (mm)', 'height', '850', 'decimal', 'mm') + '</div>' + cvSeg('ref', [['bottom', 'Bottom, bed included'], ['internal', 'Internal invert']]) + (c.ref === 'internal' ? cvFld('Bed thickness (mm)', 'bed', '0', 'decimal', 'mm') : '') + '</details></details>';
   return h; }
 function cvPickTxt(x) { return fmtCh(x.ch) + (x.side === 'L' ? ' left' : ' right') + (x.name ? ' ' + x.name : '') + ': inlet ' + cvF3(x.inlet) + ', outlet ' + cvF3(x.outlet); }
 function cvMethodsCard(r) {
@@ -1437,6 +1497,10 @@ var WL = null; function keepOn() { try { if (S.setup.keepOn !== false && navigat
 function init() {
   load(); libLoad(); setModeUI(); var dark = false; try { dark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches; } catch (e) {}
   theme(S.theme || (dark ? 'dark' : 'light')); fillSetup(); recalc(); keepOn(); document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible') keepOn(); });
+  var flushSetup = function () { try { readSetup(); } catch (e) {} }, soon = (function () { var t = null; return function () { clearTimeout(t); t = setTimeout(flushSetup, 400); }; })();   // typed settings are kept even if Android closes the page (for example while the file picker is open)
+  ['title', 'layer', 'start', 'offsetMm', 'interval', 'tbmTol', 'jumpTol', 'tolK', 'date', 'leveller', 'instrument', 'weather', 'width', 'length', 'bulking', 'truck'].forEach(function (id) { if ($(id)) $(id).addEventListener('input', soon); });
+  $('keepOn').addEventListener('change', soon);
+  document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'hidden') flushSetup(); }); window.addEventListener('pagehide', flushSetup);
   document.querySelectorAll('.modebar button').forEach(function (b) { b.onclick = function () { switchMode(b.getAttribute('data-mode')); }; });
   document.querySelectorAll('#layerSeg button').forEach(function (b) { b.onclick = function () { $('layer').value = b.getAttribute('data-lay'); $('offsetMm').value = b.getAttribute('data-off'); readSetup(); layerSeg(); }; });
   $('offsetMm').oninput = layerSeg; layerSeg();
@@ -1452,15 +1516,20 @@ function init() {
   document.addEventListener('input', cvInput); document.addEventListener('change', cvChange); document.addEventListener('click', cvClick);
   $('dlCv').onclick = function () { dl(stamp() + '_culvert.xlsx', cvExcel(), XT); }; $('shCv').onclick = function () { shareData(cvExcel(), stamp() + '_culvert.xlsx'); };
   pwa();
-  if (M === 'cv') show('cvc');
+  var lt = ''; try { lt = localStorage.getItem('levelbook_tab') || ''; } catch (e) {}
+  var lp = lt.split('|'), tab = lp[1] === M ? lp[0] : '', okTabs = M === 'cv' ? ['cvc', 'cvs', 'exp'] : M === 'dp' ? ['entry', 'dip', 'log', 'exp'] : ['entry', 'log', 'res', 'exp'];   // reopen where you were (Android closes the page when it is in the background)
+  if (M === 'cv') show(okTabs.indexOf(tab) >= 0 ? tab : 'cvc'); else if (okTabs.indexOf(tab) >= 0) show(tab);
   $('theme').onclick = function () { theme(S.theme === 'dark' ? 'light' : 'dark'); };
   document.querySelectorAll('nav button').forEach(function (b) { b.onclick = function () { readSetup(); show(b.getAttribute('data-t')); }; });
   $('applyDesign').onclick = function () { readSetup(); applyDesign(); };
+  $('designFile').addEventListener('click', function () { try { readSetup(); } catch (e) {} });   // saved before the picker opens
   $('designFile').onchange = function (e) { var f = e.target.files[0]; if (f) { readSetup(); loadDesignFile(f); } };
   $('toEntry').onclick = function () { readSetup(); show('entry'); };
   $('mForm').onclick = function () { setMode('form'); }; $('mBatch').onclick = function () { setMode('batch'); };
   $('addForm').onclick = addForm; $('addBatch').onclick = addBatch; $('batchIn').oninput = batchPreview;
   document.querySelectorAll('[data-ev]').forEach(function (b) { b.onclick = function () { var k = b.getAttribute('data-ev'); openEv($('ev-' + k).className.indexOf('on') >= 0 ? '' : k); }; });
+  [['tbmRl', 'tbmEcho'], ['fsRl', 'fsEcho']].forEach(function (p) { $(p[0]).addEventListener('input', function () { var n = rlMm($(p[0]).value); $(p[1]).textContent = n === null ? '' : '= ' + (n / 1000).toFixed(3) + ' m'; }); });
+  ['tkCh', 'tkHi'].forEach(function (i) { $(i).addEventListener('input', toolDesign); }); ['tpD', 'tp1a', 'tp1b', 'tp2a', 'tp2b', 'tpTol'].forEach(function (i) { $(i).addEventListener('input', toolTwoPeg); }); toolDesign(); toolTwoPeg();
   $('okTbm').onclick = evTbm; $('okCp').onclick = evCp; $('okFs').onclick = evFs; $('okRs').onclick = evRs; $('undo').onclick = undo;
   $('logT').onclick = function (e) { var tr = e.target.closest('tr'); if (!tr || !tr.getAttribute('data-i')) return; openEdit(+tr.getAttribute('data-i')); };
   $('edSave').onclick = saveEdit; $('edDel').onclick = delEdit; $('edCancel').onclick = function () { $('edit').className = 'edit'; };
@@ -1469,10 +1538,13 @@ function init() {
   $('shXlsx').onclick = shareXlsx;
   $('dlCsv').onclick = function () { recalc(); dl(stamp() + '_readings.csv', csvText(), 'text/csv'); marked(); };
   $('dlJson').onclick = function () { dl(stamp() + '_backup.json', JSON.stringify({ v: 3, lv: ST.lv, dp: ST.dp, cv: ST.cv, lib: LIB }), 'application/json'); marked(); };
-  $('upJson').onchange = function (e) { var f = e.target.files[0]; if (!f) return; var r = new FileReader(); r.onload = function () { try { var o = JSON.parse(r.result);
-      if (o.v >= 2) { ST.lv = norm(o.lv); ST.dp = norm(o.dp); if (o.cv) ST.cv = normCv(o.cv); if (Array.isArray(o.lib)) { o.lib.forEach(function (x) { if (!LIB.some(function (y) { return y.id === x.id || y.text === x.text; })) LIB.push(x); }); libSave(); } } else if (o.setup) { ST.lv = norm(o); } else throw 0;
-      S = ST[M]; save(); fillSetup(); theme(S.theme || 'light'); recalc(); layerSeg(); alert('Backup restored.'); } catch (err) { alert('That is not a valid backup file.'); } }; r.readAsText(f); };
-  $('reset').onclick = function () { if (confirm('Clear all ' + (M === 'dp' ? 'Dippings' : 'Cut / Fill') + ' readings, design and settings? The other job is kept.')) { var th = S.theme; ST[M] = M === 'cv' ? newCvState() : newState(); S = ST[M]; S.theme = th; save(); fillSetup(); recalc(); layerSeg(); show('setup'); } };
+  $('upJson').onchange = function (e) { var inp = e.target, f = inp.files[0]; if (!f) return; var r = new FileReader(); r.onload = function () { try { var o = JSON.parse(r.result); if (!(o.v >= 2 || o.setup)) throw 0;
+      if (!confirm('Restore this backup? It replaces the Cut / Fill, Dippings and Culvert data on this phone. A safety copy of what is here now is kept, so you can undo.')) { inp.value = ''; return; }
+      if (!snapshotPrev('restore') && !confirm('There is no room for a safety copy on this phone. Restore anyway?')) { inp.value = ''; return; }
+      if (o.v >= 2) { ST.lv = norm(o.lv); ST.dp = norm(o.dp); if (o.cv) ST.cv = normCv(o.cv); if (Array.isArray(o.lib)) { o.lib.forEach(function (x) { if (!LIB.some(function (y) { return y.id === x.id || y.text === x.text; })) LIB.push(x); }); libSave(); } } else { ST.lv = norm(o); }
+      S = ST[M]; save(); fillSetup(); theme(S.theme || 'light'); recalc(); layerSeg(); inp.value = ''; renderExp(); alert('Backup restored.'); } catch (err) { inp.value = ''; alert('That is not a valid backup file.'); } }; r.readAsText(f); };
+  $('reset').onclick = function () { var nm = M === 'dp' ? 'Dippings' : M === 'cv' ? 'Culverts' : 'Cut / Fill'; if (confirm('Clear all ' + nm + ' readings, design and settings? The other jobs are kept. A safety copy is kept, so you can undo.')) { snapshotPrev('clear'); var th = S.theme; ST[M] = M === 'cv' ? newCvState() : newState(); S = ST[M]; S.theme = th; save(); fillSetup(); recalc(); layerSeg(); show(M === 'cv' ? 'cvc' : 'setup'); } };
+  $('undoPrev').onclick = undoPrev;
   ['width', 'length', 'bulking', 'truck'].forEach(function (k) { $(k).onchange = renderRes; });
 }
 window.__lb = { get S() { return S; }, calc: function () { recalc(); return R; }, csvText: csvText, addReadings: addReadings, buildExcel: buildExcel };
